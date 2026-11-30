@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T16:19:40.509Z",
+  "updatedAt": "2026-11-30T16:19:42.246Z",
   "items": [
     {
       "id": "b18e4c96-e449-40a0-87e5-aa536fe17753",
@@ -30,11 +30,6 @@
     {
       "id": "045fb8a6-a41e-4c42-9645-fb87d01c194f",
       "text": "the special area",
-      "completed": false
-    },
-    {
-      "id": "869cd522-4490-488c-8cf5-2b9bf67334e3",
-      "text": "t1a10",
       "completed": false
     },
     {
