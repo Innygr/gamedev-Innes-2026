@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T16:19:36.807Z",
+  "updatedAt": "2026-11-30T16:19:38.581Z",
   "items": [
     {
       "id": "b18e4c96-e449-40a0-87e5-aa536fe17753",
@@ -45,16 +45,6 @@
     {
       "id": "06e8fe4f-1f48-4fb2-a229-004e512b0acc",
       "text": "t1a07 (Fixed)",
-      "completed": false
-    },
-    {
-      "id": "a8fccfb1-4a70-4716-85b6-1e9207afd06c",
-      "text": "t1a07 (fixed links)",
-      "completed": false
-    },
-    {
-      "id": "43b9e16e-b102-46ef-991b-b03305578982",
-      "text": "t1a08 (added to the list)",
       "completed": false
     }
   ]
