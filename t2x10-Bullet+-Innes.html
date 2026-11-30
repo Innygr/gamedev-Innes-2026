@@ -1,2 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>t2x10 - Charged Bullet Arena</title>
 <link rel="stylesheet" href="t2-theme.css">
+<style>
+  .game-wrap { max-width:980px; margin:1.5rem auto; padding:1rem; }
+  .game-hud { display:flex; flex-wrap:wrap; gap:.75rem 1.25rem; align-items:center; margin-bottom:.75rem; }
+  .game-hud output { font-weight:700; }
+  #chargeTrack { width:180px; height:12px; border:1px solid currentColor; border-radius:99px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  #chargeFill { height:100%; width:0%; background:#38bdf8; }
+  #arena { position:relative; width:100%; height:520px; overflow:hidden; border:3px solid #64748b; border-radius:12px; background:#080d1c url("SpaceBG.png") center/cover; touch-action:none; }
+  .actor { position:absolute; object-fit:contain; user-select:none; pointer-events:none; }
+  #player { width:52px; height:52px; z-index:5; }
+  #target { width:54px; height:54px; z-index:3; }
+  .wall { position:absolute; background:linear-gradient(135deg,#64748b,#1e293b); border:2px solid #cbd5e1; border-radius:5px; box-shadow:0 0 12px #0ea5e9aa; z-index:2; }
+  #projectile { position:absolute; width:22px; height:22px; object-fit:contain; display:none; z-index:6; pointer-events:none; }
+  .explosion { position:absolute; width:110px; height:110px; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; z-index:8; background:radial-gradient(circle,#fff 0 8%,#fde047 12%,#f97316 35%,#dc2626 58%,transparent 72%); animation:boom .42s ease-out forwards; }
+  @keyframes boom { from { opacity:1; scale:.15 } to { opacity:0; scale:1.5 } }
+  .game-controls { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-top:.9rem; }
+  #fireButton { padding:.8rem 1.2rem; font-weight:700; touch-action:none; }
+  #gameMessage { min-height:1.5em; }
+  .wall-note { opacity:.85; font-size:.92rem; }
+  @media(max-width:600px) { #arena { height:420px; } }
+</style>
+</head>
+<body class="t2-page">
+<p class="t2-css-source"><a href="t2-theme.css" target="_blank" rel="noopener">View T2 CSS source code</a></p>
+<p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2x10-Bullet%2B-Innes.html" target="_blank" rel="noopener noreferrer">View This Page's HTML Source</a></p>
+<main class="game-wrap">
+  <h1>t2x10 - Charged Bullet Arena</h1>
+  <p>Move with <strong>WASD</strong>. Hold <strong>Fire</strong> to charge a shot, then release to launch it. Charged shots explode when they hit a target or a wall. Walls block both you and your shots.</p>
+  <div class="game-hud" aria-live="polite">
+    <span>Charge: <span id="chargeTrack"><span id="chargeFill"></span></span> <output id="chargePercent">0%</output></span>
+    <span>Hits: <output id="hits">0</output></span>
+    <span>Target: <output id="targetStatus">Active</output></span>
+  </div>
+  <div id="arena" aria-label="Game arena">
+    <img id="player" class="actor" src="NegInny.png" alt="Player">
+    <img id="target" class="actor" src="spectre.png" alt="Target">
+    <img id="projectile" src="big_shot.png" alt="">
+    <div class="wall" style="left:25%;top:0;width:24px;height:42%"></div>
+    <div class="wall" style="left:25%;bottom:0;width:24px;height:35%"></div>
+    <div class="wall" style="left:48%;top:28%;width:26%;height:22px"></div>
+    <div class="wall" style="right:17%;top:0;width:22px;height:34%"></div>
+    <div class="wall" style="right:17%;bottom:0;width:22px;height:40%"></div>
+    <div class="wall" style="left:62%;top:67%;width:18%;height:22px"></div>
+  </div>
+  <div class="game-controls">
+    <button id="fireButton" type="button">Hold to Fire</button>
+    <button id="resetButton" type="button">Reset Arena</button>
+    <span class="wall-note">Keyboard: hold Space, release to fire. Touch: hold the Fire button.</span>
+  </div>
+  <p id="gameMessage" role="status" aria-live="polite">Find a clear line to the target!</p>
+</main>
+<section id="assignment-feedback" aria-labelledby="feedback-heading" style="max-width:760px;margin:3rem auto 1.5rem;padding:1.25rem;border:1px solid #64748b;border-radius:12px;background:#111827;color:#f8fafc;font-family:inherit;">
+  <h2 id="feedback-heading" style="margin-top:0;">Assignment Feedback</h2>
+  <p>Found an issue, have a suggestion, or want to share feedback about this assignment? Send it here.</p>
+  <form id="assignmentFeedbackForm">
+    <label for="feedbackRating" style="display:block;margin:.75rem 0 .35rem;">Feedback type</label>
+    <select id="feedbackRating" name="rating" style="box-sizing:border-box;width:100%;padding:.65rem;border-radius:6px;">
+      <option value="Suggestion">Suggestion</option><option value="Issue">Report an issue</option><option value="Question">Question</option><option value="Other">Other feedback</option>
+    </select>
+    <label for="feedbackMessage" style="display:block;margin:.75rem 0 .35rem;">Your feedback</label>
+    <textarea id="feedbackMessage" name="message" required maxlength="2000" rows="5" placeholder="Write your feedback here…" style="box-sizing:border-box;width:100%;padding:.7rem;border-radius:6px;resize:vertical;"></textarea>
+    <button type="submit" style="margin-top:.75rem;padding:.65rem 1rem;border:0;border-radius:6px;cursor:pointer;">Send Feedback</button>
+    <p id="feedbackStatus" role="status" aria-live="polite" style="margin-bottom:0;"></p>
+  </form>
+  <small>Please don't include passwords or other sensitive personal information.</small>
+</section>
+<script>
+(() => {
+  const arena=document.getElementById("arena"), player=document.getElementById("player");
+  const target=document.getElementById("target"), projectile=document.getElementById("projectile");
+  const fireButton=document.getElementById("fireButton"), chargeFill=document.getElementById("chargeFill");
+  const chargePercent=document.getElementById("chargePercent"), message=document.getElementById("gameMessage");
+  const hitsOutput=document.getElementById("hits"), targetStatus=document.getElementById("targetStatus");
+  const walls=[...arena.querySelectorAll(".wall")], keys=new Set();
+  const playerSize=52,targetSize=54,shotSize=22,speed=3.2;
+  let px=35,py=230,tx=0,ty=0,charging=false,charge=0,hits=0,targetActive=true,shot=null,lastFrame=0;
 
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const rect=(x,y,w,h)=>({left:x,top:y,right:x+w,bottom:y+h});
+  const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+  function wallRects(){
+    const bounds=arena.getBoundingClientRect();
+    return walls.map(w=>{const r=w.getBoundingClientRect();return rect(r.left-bounds.left,r.top-bounds.top,r.width,r.height);});
+  }
+  function placeActors(){
+    player.style.left=px+"px";player.style.top=py+"px";
+    target.style.left=tx+"px";target.style.top=ty+"px";
+  }
+  function resetTarget(){
+    const w=arena.clientWidth,h=arena.clientHeight,blocks=wallRects();
+    const spots=[[w-105,55],[w-105,h-105],[w*.72,h*.18],[w*.55,h*.78]];
+    const spot=spots.find(([x,y])=>!blocks.some(b=>overlaps(rect(x,y,targetSize,targetSize),b))&&!overlaps(rect(x,y,targetSize,targetSize),rect(px,py,playerSize,playerSize)));
+    [tx,ty]=spot||[w-90,h/2];targetActive=true;target.style.display="block";
+    targetStatus.textContent="Active";placeActors();
+  }
+  function movePlayer(dx,dy){
+    const blocks=wallRects(),w=arena.clientWidth,h=arena.clientHeight;
+    const nx=clamp(px+dx,0,w-playerSize);
+    if(!blocks.some(b=>overlaps(rect(nx,py,playerSize,playerSize),b)))px=nx;
+    const ny=clamp(py+dy,0,h-playerSize);
+    if(!blocks.some(b=>overlaps(rect(px,ny,playerSize,playerSize),b)))py=ny;
+    placeActors();
+  }
+  function setCharge(v){charge=clamp(v,0,100);chargeFill.style.width=charge+"%";chargePercent.textContent=Math.round(charge)+"%";}
+  function startCharge(){if(charging||shot)return;charging=true;setCharge(0);message.textContent="Charging… release to fire!";}
+  function stopCharge(){if(!charging)return;charging=false;fireShot(Math.max(15,charge));setCharge(0);}
+  function fireShot(power){
+    const angle=Math.atan2(ty+targetSize/2-(py+playerSize/2),tx+targetSize/2-(px+playerSize/2));
+    const size=shotSize+power*.12;
+    shot={x:px+playerSize/2-size/2,y:py+playerSize/2-size/2,vx:Math.cos(angle)*(4+power/24),vy:Math.sin(angle)*(4+power/24),power};
+    projectile.style.display="block";projectile.style.width=size+"px";projectile.style.height=size+"px";
+    projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";message.textContent="Charged shot launched!";
+  }
+  function explode(x,y,hitTarget){
+    const boom=document.createElement("div");boom.className="explosion";
+    boom.style.left=x+"px";boom.style.top=y+"px";arena.appendChild(boom);setTimeout(()=>boom.remove(),450);
+    if(hitTarget&&targetActive){
+      hits++;hitsOutput.textContent=hits;targetActive=false;target.style.display="none";
+      targetStatus.textContent="Hit!";message.textContent="BOOM! Target hit. A new target is appearing…";
+      setTimeout(resetTarget,800);
+    }else message.textContent="BOOM! The shot hit a wall.";
+    shot=null;projectile.style.display="none";
+  }
+  function updateShot(){
+    if(!shot)return;
+    shot.x+=shot.vx;shot.y+=shot.vy;
+    const size=shotSize+shot.power*.12,shotRect=rect(shot.x,shot.y,size,size);
+    const hitTarget=targetActive&&overlaps(shotRect,rect(tx,ty,targetSize,targetSize));
+    const hitWall=wallRects().some(b=>overlaps(shotRect,b));
+    const outside=shot.x< -size||shot.y< -size||shot.x>arena.clientWidth||shot.y>arena.clientHeight;
+    projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";
+    if(hitTarget||hitWall||outside)explode(shot.x+size/2,shot.y+size/2,hitTarget);
+  }
+  function frame(timestamp){
+    const dt=Math.min(32,timestamp-lastFrame||16);lastFrame=timestamp;
+    const step=speed*dt/16;let dx=0,dy=0;
+    if(keys.has("w"))dy-=step;if(keys.has("s"))dy+=step;
+    if(keys.has("a"))dx-=step;if(keys.has("d"))dx+=step;
+    if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2;}
+    if(dx||dy)movePlayer(dx,dy);
+    if(charging)setCharge(Math.min(100,charge+dt/22));
+    updateShot();requestAnimationFrame(frame);
+  }
+  function resetGame(){
+    keys.clear();charging=false;shot=null;setCharge(0);hits=0;hitsOutput.textContent="0";
+    targetStatus.textContent="Active";projectile.style.display="none";
+    px=35;py=(arena.clientHeight-playerSize)/2;placeActors();resetTarget();
+    message.textContent="Find a clear line to the target!";
+  }
+  window.addEventListener("keydown",e=>{
+    const key=e.key.toLowerCase();if(["w","a","s","d"," "].includes(key))e.preventDefault();
+    if(["w","a","s","d"].includes(key))keys.add(key);if(key===" "&&!e.repeat)startCharge();
+  });
+  window.addEventListener("keyup",e=>{const key=e.key.toLowerCase();keys.delete(key);if(key===" ")stopCharge();});
+  window.addEventListener("blur",()=>{keys.clear();if(charging)stopCharge();});
+  fireButton.addEventListener("pointerdown",e=>{e.preventDefault();fireButton.setPointerCapture(e.pointerId);startCharge();});
+  fireButton.addEventListener("pointerup",e=>{e.preventDefault();stopCharge();});
+  fireButton.addEventListener("pointercancel",stopCharge);
+  fireButton.addEventListener("lostpointercapture",stopCharge);
+  document.getElementById("resetButton").addEventListener("click",resetGame);
+  window.addEventListener("resize",()=>{px=clamp(px,0,arena.clientWidth-playerSize);py=clamp(py,0,arena.clientHeight-playerSize);placeActors();});
+  resetGame();requestAnimationFrame(frame);
+})();
+(() => {
+  const form=document.getElementById("assignmentFeedbackForm");if(!form)return;
+  const status=document.getElementById("feedbackStatus"),button=form.querySelector('button[type="submit"]');
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();const message=document.getElementById("feedbackMessage").value.trim();if(!message)return;
+    button.disabled=true;status.textContent="Sending feedback…";
+    try{
+      const response=await fetch("https://gamedev-class-checklist.innygrant.workers.dev/feedback",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({page:location.pathname.split("/").pop(),rating:document.getElementById("feedbackRating").value,message})
+      });
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Feedback could not be sent.");
+      form.reset();status.textContent="Feedback sent successfully. Thank you!";
+    }catch(error){status.textContent=error.message||"Could not send feedback. Please try again later.";}
+    finally{button.disabled=false;}
+  });
+})();
+</script>
+</body>
+</html>
