@@ -110,8 +110,9 @@
   function setCharge(v){charge=clamp(v,0,100);chargeFill.style.width=charge+"%";chargePercent.textContent=Math.round(charge)+"%";}
   function startCharge(){if(charging||shot)return;charging=true;setCharge(0);message.textContent="Charging… release to fire!";}
   function stopCharge(){if(!charging)return;charging=false;
-    if(charge>=100){fireShot(100);message.textContent="FULL CHARGE! Shot launched!";}
-    else message.textContent="Charge was below 100% — shot not fired. Hold until the meter is full!";
+    const power=Math.max(15,charge);
+    fireShot(power);
+    message.textContent=power>=100?"FULL CHARGE! Shot launched!":"Shot launched — it will only explode at 100% charge.";
     setCharge(0);}
   function fireShot(power){
     const size=shotSize+power*.12;
