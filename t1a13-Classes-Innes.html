@@ -254,7 +254,7 @@
         // Additional method to show the animal's properties.
         showDetails() {
             return 'Animal Name: ' + this.myName +
-                   '<br>Animal Age: ' + this.myAge;
+                   '\nAnimal Age: ' + this.myAge;
         }
 
         // Additional method that changes this object's age.
@@ -305,7 +305,7 @@
             return;
         }
 
-        document.getElementById('myDiv02').innerHTML =
+        document.getElementById('myDiv02').textContent =
             myDog.showDetails();
     }
 
@@ -329,11 +329,20 @@
         const animalOne = new myAnimal('Snickers', 5);
         const animalTwo = new myAnimal('Buddy', 3);
 
-        document.getElementById('myDiv03').innerHTML =
-            '<b>Animal One</b><br>' +
-            animalOne.myShow() +
-            '<br><br><b>Animal Two</b><br>' +
-            animalTwo.myShow();
+        const output = document.getElementById('myDiv03');
+        output.replaceChildren();
+
+        const headingOne = document.createElement('strong');
+        headingOne.textContent = 'Animal One';
+        const detailsOne = document.createElement('p');
+        detailsOne.textContent = animalOne.myShow();
+
+        const headingTwo = document.createElement('strong');
+        headingTwo.textContent = 'Animal Two';
+        const detailsTwo = document.createElement('p');
+        detailsTwo.textContent = animalTwo.myShow();
+
+        output.append(headingOne, detailsOne, headingTwo, detailsTwo);
     }
 </script>
 
