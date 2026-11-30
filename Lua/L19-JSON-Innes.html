@@ -201,13 +201,22 @@
             myError.textContent = message;
             myOutput.appendChild(myError);
 
+            // Only create a direct link for a valid HTTPS URL.
             if (url) {
-                const myLink = document.createElement("a");
-                myLink.href = url;
-                myLink.target = "_blank";
-                myLink.rel = "noopener noreferrer";
-                myLink.textContent = "Open API directly";
-                myOutput.appendChild(myLink);
+                try {
+                    const mySafeUrl = new URL(url);
+
+                    if (mySafeUrl.protocol === "https:") {
+                        const myLink = document.createElement("a");
+                        myLink.href = mySafeUrl.href;
+                        myLink.target = "_blank";
+                        myLink.rel = "noopener noreferrer";
+                        myLink.textContent = "Open API directly";
+                        myOutput.appendChild(myLink);
+                    }
+                } catch {
+                    // Do not expose an invalid URL as a clickable link.
+                }
             }
         }
 
