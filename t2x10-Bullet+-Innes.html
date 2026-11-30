@@ -109,7 +109,10 @@
   }
   function setCharge(v){charge=clamp(v,0,100);chargeFill.style.width=charge+"%";chargePercent.textContent=Math.round(charge)+"%";}
   function startCharge(){if(charging||shot)return;charging=true;setCharge(0);message.textContent="Charging… release to fire!";}
-  function stopCharge(){if(!charging)return;charging=false;\n    if(charge>=100){fireShot(100);message.textContent="FULL CHARGE! Shot launched!";}\n    else message.textContent="Charge was below 100% — shot not fired. Hold until the meter is full!";\n    setCharge(0);}
+  function stopCharge(){if(!charging)return;charging=false;
+    if(charge>=100){fireShot(100);message.textContent="FULL CHARGE! Shot launched!";}
+    else message.textContent="Charge was below 100% — shot not fired. Hold until the meter is full!";
+    setCharge(0);}
   function fireShot(power){
     const size=shotSize+power*.12;
     const startX=facing===1?px+playerSize:px-size;
@@ -140,7 +143,8 @@
     const hitWall=wallRects().some(b=>overlaps(shotRect,b));
     const outside=shot.x< -size||shot.y< -size||shot.x>arena.clientWidth||shot.y>arena.clientHeight;
     projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";
-    if(hitTarget||hitWall)impact(shot.x+size/2,shot.y+size/2,hitTarget);\n    else if(outside){shot=null;projectile.style.display="none";message.textContent="Shot travelled out of the arena."; }
+    if(hitTarget||hitWall)impact(shot.x+size/2,shot.y+size/2,hitTarget);
+    else if(outside){shot=null;projectile.style.display="none";message.textContent="Shot travelled out of the arena."; }
   }
   function frame(timestamp){
     const dt=Math.min(32,timestamp-lastFrame||16);lastFrame=timestamp;
@@ -160,7 +164,10 @@
   }
   window.addEventListener("keydown",e=>{
     const key=e.key.toLowerCase();if(["w","a","s","d"," "].includes(key))e.preventDefault();
-    if(["w","a","s","d"].includes(key))keys.add(key);\n    if(key==="a"){facing=-1;player.style.transform="scaleX(-1)";}\n    if(key==="d"){facing=1;player.style.transform="scaleX(1)";}\n    if(key===" "&&!e.repeat)startCharge();
+    if(["w","a","s","d"].includes(key))keys.add(key);
+    if(key==="a"){facing=-1;player.style.transform="scaleX(-1)";}
+    if(key==="d"){facing=1;player.style.transform="scaleX(1)";}
+    if(key===" "&&!e.repeat)startCharge();
   });
   window.addEventListener("keyup",e=>{const key=e.key.toLowerCase();keys.delete(key);if(key===" ")stopCharge();});
   window.addEventListener("blur",()=>{keys.clear();if(charging)stopCharge();});
