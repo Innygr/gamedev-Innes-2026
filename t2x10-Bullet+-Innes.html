@@ -31,7 +31,7 @@
 <p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2x10-Bullet%2B-Innes.html" target="_blank" rel="noopener noreferrer">View This Page's HTML Source</a></p>
 <main class="game-wrap">
   <h1>t2x10 - Charged Bullet Arena</h1>
-  <p>Move with <strong>WASD</strong>. Hold <strong>Fire</strong> to charge a shot, then release to launch it. Charged shots explode when they hit a target or a wall. Walls block both you and your shots.</p>
+  <p>Move with <strong>WASD</strong>. Press <strong>A</strong> to face left or <strong>D</strong> to face right. Hold <strong>Fire</strong> to charge, then release to launch a straight horizontal shot in the direction you face. Only a fully charged (100%) shot explodes on impact.</p>
   <div class="game-hud" aria-live="polite">
     <span>Charge: <span id="chargeTrack"><span id="chargeFill"></span></span> <output id="chargePercent">0%</output></span>
     <span>Hits: <output id="hits">0</output></span>
@@ -79,7 +79,7 @@
   const hitsOutput=document.getElementById("hits"), targetStatus=document.getElementById("targetStatus");
   const walls=[...arena.querySelectorAll(".wall")], keys=new Set();
   const playerSize=52,targetSize=54,shotSize=22,speed=3.2;
-  let px=35,py=230,tx=0,ty=0,charging=false,charge=0,hits=0,targetActive=true,shot=null,lastFrame=0;
+  let px=35,py=230,tx=0,ty=0,charging=false,charge=0,hits=0,targetActive=true,shot=null,lastFrame=0,facing=1;
 
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   const rect=(x,y,w,h)=>({left:x,top:y,right:x+w,bottom:y+h});
@@ -109,22 +109,27 @@
   }
   function setCharge(v){charge=clamp(v,0,100);chargeFill.style.width=charge+"%";chargePercent.textContent=Math.round(charge)+"%";}
   function startCharge(){if(charging||shot)return;charging=true;setCharge(0);message.textContent="Charging… release to fire!";}
-  function stopCharge(){if(!charging)return;charging=false;fireShot(Math.max(15,charge));setCharge(0);}
+  function stopCharge(){if(!charging)return;charging=false;\n    if(charge>=100){fireShot(100);message.textContent="FULL CHARGE! Shot launched!";}\n    else message.textContent="Charge was below 100% — shot not fired. Hold until the meter is full!";\n    setCharge(0);}
   function fireShot(power){
-    const angle=Math.atan2(ty+targetSize/2-(py+playerSize/2),tx+targetSize/2-(px+playerSize/2));
     const size=shotSize+power*.12;
-    shot={x:px+playerSize/2-size/2,y:py+playerSize/2-size/2,vx:Math.cos(angle)*(4+power/24),vy:Math.sin(angle)*(4+power/24),power};
+    const startX=facing===1?px+playerSize:px-size;
+    shot={x:startX,y:py+playerSize/2-size/2,vx:facing*8,vy:0,power};
     projectile.style.display="block";projectile.style.width=size+"px";projectile.style.height=size+"px";
-    projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";message.textContent="Charged shot launched!";
+    projectile.style.transform=facing===-1?"scaleX(-1)":"scaleX(1)";
+    projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";
   }
-  function explode(x,y,hitTarget){
-    const boom=document.createElement("div");boom.className="explosion";
-    boom.style.left=x+"px";boom.style.top=y+"px";arena.appendChild(boom);setTimeout(()=>boom.remove(),450);
-    if(hitTarget&&targetActive){
-      hits++;hitsOutput.textContent=hits;targetActive=false;target.style.display="none";
-      targetStatus.textContent="Hit!";message.textContent="BOOM! Target hit. A new target is appearing…";
-      setTimeout(resetTarget,800);
-    }else message.textContent="BOOM! The shot hit a wall.";
+  function impact(x,y,hitTarget){
+    if(shot.power>=100){
+      const boom=document.createElement("div");boom.className="explosion";
+      boom.style.left=x+"px";boom.style.top=y+"px";arena.appendChild(boom);setTimeout(()=>boom.remove(),450);
+      if(hitTarget&&targetActive){
+        hits++;hitsOutput.textContent=hits;targetActive=false;target.style.display="none";
+        targetStatus.textContent="Hit!";message.textContent="BOOM! Full-charge target hit. A new target is appearing…";
+        setTimeout(resetTarget,800);
+      }else message.textContent="BOOM! Full-charge shot hit a wall.";
+    }else{
+      message.textContent="The shot hit, but it needs 100% charge to explode.";
+    }
     shot=null;projectile.style.display="none";
   }
   function updateShot(){
@@ -135,7 +140,7 @@
     const hitWall=wallRects().some(b=>overlaps(shotRect,b));
     const outside=shot.x< -size||shot.y< -size||shot.x>arena.clientWidth||shot.y>arena.clientHeight;
     projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";
-    if(hitTarget||hitWall||outside)explode(shot.x+size/2,shot.y+size/2,hitTarget);
+    if(hitTarget||hitWall)impact(shot.x+size/2,shot.y+size/2,hitTarget);\n    else if(outside){shot=null;projectile.style.display="none";message.textContent="Shot travelled out of the arena."; }
   }
   function frame(timestamp){
     const dt=Math.min(32,timestamp-lastFrame||16);lastFrame=timestamp;
@@ -150,12 +155,12 @@
   function resetGame(){
     keys.clear();charging=false;shot=null;setCharge(0);hits=0;hitsOutput.textContent="0";
     targetStatus.textContent="Active";projectile.style.display="none";
-    px=35;py=(arena.clientHeight-playerSize)/2;placeActors();resetTarget();
+    px=35;py=(arena.clientHeight-playerSize)/2;facing=1;player.style.transform="scaleX(1)";placeActors();resetTarget();
     message.textContent="Find a clear line to the target!";
   }
   window.addEventListener("keydown",e=>{
     const key=e.key.toLowerCase();if(["w","a","s","d"," "].includes(key))e.preventDefault();
-    if(["w","a","s","d"].includes(key))keys.add(key);if(key===" "&&!e.repeat)startCharge();
+    if(["w","a","s","d"].includes(key))keys.add(key);\n    if(key==="a"){facing=-1;player.style.transform="scaleX(-1)";}\n    if(key==="d"){facing=1;player.style.transform="scaleX(1)";}\n    if(key===" "&&!e.repeat)startCharge();
   });
   window.addEventListener("keyup",e=>{const key=e.key.toLowerCase();keys.delete(key);if(key===" ")stopCharge();});
   window.addEventListener("blur",()=>{keys.clear();if(charging)stopCharge();});
