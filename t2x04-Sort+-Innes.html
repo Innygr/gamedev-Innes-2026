@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sorting Algorithms</title>
+    <link rel="stylesheet" href="t2-theme.css">
+
+    
+<p class="t2-css-source"><a href="t2-theme.css" target="_blank" rel="noopener">View T2 CSS source code</a></p>
+<p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2a04-sort-Innes.html" target="_blank" rel="noopener">View This Page's HTML Source</a></p>
+<style>
+        #myCards {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 30px;
+        }
+
+        .card {
+            width: 75px;
+            height: 100px;
+            background: #25204a;
+            color: white;
+            border: 3px solid #7770c9;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            font-weight: bold;
+            transition: transform 0.3s, background 0.3s;
+        }
+
+        .card small {
+            font-size: 12px;
+            font-weight: normal;
+        }
+
+        .active {
+            background: #e6a52e;
+            color: black;
+            transform: translateY(-12px);
+        }
+
+        .sorted {
+            background: #278c57;
+            border-color: #65e69b;
+        }
+
+        button {
+            margin: 4px;
+            padding: 9px 14px;
+            cursor: pointer;
+        }
+
+        #myDiv01 {
+            text-align: center;
+            margin: 20px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+
+<body class="t2-page">
+
+<h1 align="center">t2a20 Sorting Innes.html</h1>
+
+<div align="center">
+    <button onclick="randomize()">Randomize</button>
+    <button onclick="showCards()">Show</button>
+
+    <hr>
+
+    <h2>Sort Type</h2>
+
+    <button onclick="sortCards('bubble')">Bubble Sort</button>
+    <button onclick="sortCards('selection')">Selection Sort</button>
+    <button onclick="sortCards('insertion')">Insertion Sort</button>
+    <button onclick="sortCards('merge')">Merge Sort</button>
+</div>
+
+<div id="myCards"></div>
+<div id="myDiv01">Randomize the cards to begin!</div>
+
+<script>
+    let myMax = 12;
+    let myCards = [];
+    let mySorting = false;
+    let myHasCards = false;
+
+    function wait(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function displayCards(active = [], sorted = []) {
+        let output = '';
+
+        for (let i = 0; i < myCards.length; i++) {
+            let classes = 'card';
+
+            if (active.includes(i)) classes += ' active';
+            if (sorted.includes(i)) classes += ' sorted';
+
+            output += `
+                <div class="${classes}">
+                    ${myCards[i]}
+                    <small>CARD ${i + 1}</small>
+                </div>
+            `;
+        }
+
+        document.getElementById('myCards').innerHTML = output;
+    }
+
+    function status(message) {
+        document.getElementById('myDiv01').innerHTML = message;
+    }
+
+    async function randomize() {
+        if (mySorting) return;
+
+        myCards = [];
+
+        for (let i = 0; i < myMax; i++) {
+            myCards.push(Math.floor(Math.random() * 100));
+        }
+
+        myHasCards = true;
+        displayCards();
+
+        status('Cards randomized!');
+    }
+
+    function showCards() {
+        if (mySorting || !myHasCards) return;
+
+        displayCards();
+        status('Current card order: ' + myCards.join(', '));
+    }
+
+    async function sortCards(type) {
+        if (mySorting || !myHasCards) {
+            if (!myHasCards) status('Randomize the cards first!');
+            return;
+        }
+
+        mySorting = true;
+        status('Running ' + type + ' sort...');
+
+        if (type === 'bubble') await bubbleSort();
+        if (type === 'selection') await selectionSort();
+        if (type === 'insertion') await insertionSort();
+        if (type === 'merge') await mergeSort();
+
+        displayCards([], Array.from(
+            {length: myMax},
+            (_, i) => i
+        ));
+
+        status(type + ' sort complete!');
+        mySorting = false;
+    }
+
+    // BUBBLE SORT
+    async function bubbleSort() {
+        for (let i = 0; i < myMax; i++) {
+            for (let j = 0; j < myMax - i - 1; j++) {
+                displayCards([j, j + 1]);
+                await wait(600);
+
+                if (myCards[j] > myCards[j + 1]) {
+                    let temp = myCards[j];
+                    myCards[j] = myCards[j + 1];
+                    myCards[j + 1] = temp;
+
+                    displayCards([j, j + 1]);
+                    await wait(400);
+                }
+            }
+        }
+    }
+
+    // SELECTION SORT
+    async function selectionSort() {
+        for (let i = 0; i < myMax; i++) {
+            let min = i;
+
+            for (let j = i + 1; j < myMax; j++) {
+                displayCards([min, j]);
+                await wait(600);
+
+                if (myCards[j] < myCards[min]) {
+                    min = j;
+                }
+            }
+
+            let temp = myCards[i];
+            myCards[i] = myCards[min];
+            myCards[min] = temp;
+
+            displayCards([i, min]);
+            await wait(500);
+        }
+    }
+
+    // INSERTION SORT
+    async function insertionSort() {
+        for (let i = 1; i < myMax; i++) {
+            let key = myCards[i];
+            let j = i - 1;
+
+            while (j >= 0 && myCards[j] > key) {
+                displayCards([j, j + 1]);
+                await wait(600);
+
+                myCards[j + 1] = myCards[j];
+                j--;
+
+                displayCards([j + 1]);
+                await wait(400);
+            }
+
+            myCards[j + 1] = key;
+
+            displayCards([j + 1]);
+            await wait(500);
+        }
+    }
+
+    // MERGE SORT
+    async function mergeSort() {
+        async function merge(left, middle, right) {
+            let leftArray = myCards.slice(left, middle + 1);
+            let rightArray = myCards.slice(middle + 1, right + 1);
+
+            let i = 0;
+            let j = 0;
+            let k = left;
+
+            while (i < leftArray.length && j < rightArray.length) {
+                displayCards([k]);
+                await wait(500);
+
+                if (leftArray[i] <= rightArray[j]) {
+                    myCards[k] = leftArray[i];
+                    i++;
+                } else {
+                    myCards[k] = rightArray[j];
+                    j++;
+                }
+
+                displayCards([k]);
+                await wait(400);
+                k++;
+            }
+
+            while (i < leftArray.length) {
+                myCards[k] = leftArray[i];
+                displayCards([k]);
+                await wait(400);
+                i++;
+                k++;
+            }
+
+            while (j < rightArray.length) {
+                myCards[k] = rightArray[j];
+                displayCards([k]);
+                await wait(400);
+                j++;
+                k++;
+            }
+        }
+
+        async function divide(left, right) {
+            if (left >= right) return;
+
+            let middle = Math.floor((left + right) / 2);
+
+            await divide(left, middle);
+            await divide(middle + 1, right);
+            await merge(left, middle, right);
+        }
+
+        await divide(0, myMax - 1);
+    }
+</script>
+
+<br><br><br><br>
+<section id="assignment-feedback" aria-labelledby="feedback-heading" style="max-width:760px;margin:3rem auto 1.5rem;padding:1.25rem;border:1px solid #64748b;border-radius:12px;background:#111827;color:#f8fafc;font-family:inherit;">
+  <h2 id="feedback-heading" style="margin-top:0;">Assignment Feedback</h2>
+  <p>Found an issue, have a suggestion, or want to share feedback about this assignment? Send it here.</p>
+  <form id="assignmentFeedbackForm">
+    <label for="feedbackRating" style="display:block;margin:.75rem 0 .35rem;">Feedback type</label>
+    <select id="feedbackRating" name="rating" style="box-sizing:border-box;width:100%;padding:.65rem;border-radius:6px;">
+      <option value="Suggestion">Suggestion</option>
+      <option value="Issue">Report an issue</option>
+      <option value="Question">Question</option>
+      <option value="Other">Other feedback</option>
+    </select>
+    <label for="feedbackMessage" style="display:block;margin:.75rem 0 .35rem;">Your feedback</label>
+    <textarea id="feedbackMessage" name="message" required maxlength="2000" rows="5" placeholder="Write your feedback here…" style="box-sizing:border-box;width:100%;padding:.7rem;border-radius:6px;resize:vertical;"></textarea>
+    <button type="submit" style="margin-top:.75rem;padding:.65rem 1rem;border:0;border-radius:6px;cursor:pointer;">Send Feedback</button>
+    <p id="feedbackStatus" role="status" aria-live="polite" style="margin-bottom:0;"></p>
+  </form>
+  <small>Please don't include passwords or other sensitive personal information.</small>
+</section>
+<script>
+(() => {
+  const form = document.getElementById("assignmentFeedbackForm");
+  if (!form) return;
+  const status = document.getElementById("feedbackStatus");
+  const button = form.querySelector('button[type="submit"]');
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const message = document.getElementById("feedbackMessage").value.trim();
+    if (!message) return;
+    button.disabled = true;
+    status.textContent = "Sending feedback…";
+    try {
+      const response = await fetch("https://gamedev-class-checklist.innygrant.workers.dev/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          page: location.pathname.split("/").pop(),
+          rating: document.getElementById("feedbackRating").value,
+          message
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Feedback could not be sent.");
+      form.reset();
+      status.textContent = "Feedback sent successfully. Thank you!";
+    } catch (error) {
+      status.textContent = error.message || "Could not send feedback. Please try again later.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
