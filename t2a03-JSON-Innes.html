@@ -217,13 +217,21 @@ async function fetchData(apiKey) {
 
     output.appendChild(message);
 
-    const link = document.createElement("a");
-    link.href = requestUrl;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Open API directly";
+    // Only create a direct link for a valid HTTPS URL.
+    try {
+      const safeUrl = new URL(requestUrl);
 
-    output.appendChild(link);
+      if (safeUrl.protocol === "https:") {
+        const link = document.createElement("a");
+        link.href = safeUrl.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open API directly";
+        output.appendChild(link);
+      }
+    } catch {
+      // Do not expose an invalid URL as a clickable link.
+    }
   }
 }
 
