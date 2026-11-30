@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T16:19:42.246Z",
+  "updatedAt": "2026-11-30T16:19:43.888Z",
   "items": [
     {
       "id": "b18e4c96-e449-40a0-87e5-aa536fe17753",
@@ -35,11 +35,6 @@
     {
       "id": "ce8b3357-baf9-4667-8cd1-85e5af41c855",
       "text": "LUA",
-      "completed": false
-    },
-    {
-      "id": "06e8fe4f-1f48-4fb2-a229-004e512b0acc",
-      "text": "t1a07 (Fixed)",
       "completed": false
     }
   ]
