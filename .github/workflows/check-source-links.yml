@@ -1,0 +1,37 @@
+name: Validate assignment source links
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "t2*.html"
+      - "Lua/L19-JSON-Innes.html"
+      - "index.html"
+      - "tools/check-source-links.py"
+      - ".github/workflows/check-source-links.yml"
+  pull_request:
+    paths:
+      - "t2*.html"
+      - "Lua/L19-JSON-Innes.html"
+      - "index.html"
+      - "tools/check-source-links.py"
+      - ".github/workflows/check-source-links.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-source-links:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Validate each page's source link
+        run: python tools/check-source-links.py
