@@ -1,17 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T16:19:50.443Z",
+  "updatedAt": "2026-11-30T16:19:52.059Z",
   "items": [
-    {
-      "id": "fb22b07b-ddaf-4a01-bffc-d1b9727f382a",
-      "text": "Gametemplates",
-      "completed": false
-    },
-    {
-      "id": "045fb8a6-a41e-4c42-9645-fb87d01c194f",
-      "text": "the special area",
-      "completed": false
-    },
     {
       "id": "ce8b3357-baf9-4667-8cd1-85e5af41c855",
       "text": "LUA",
