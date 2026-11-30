@@ -74,10 +74,7 @@
 
     <h2>Sort Type</h2>
 
-    <button onclick="sortCards('bubble')">Bubble Sort</button>
-    <button onclick="sortCards('selection')">Selection Sort</button>
-    <button onclick="sortCards('insertion')">Insertion Sort</button>
-    <button onclick="sortCards('merge')">Merge Sort</button>
+    <button onclick="sortCards()">Bubble Sort</button>
 </div>
 
 <div id="myCards"></div>
@@ -139,26 +136,23 @@
         status('Current card order: ' + myCards.join(', '));
     }
 
-    async function sortCards(type) {
+    async function sortCards() {
         if (mySorting || !myHasCards) {
             if (!myHasCards) status('Randomize the cards first!');
             return;
         }
 
         mySorting = true;
-        status('Running ' + type + ' sort...');
+        status('Running bubble sort...');
 
-        if (type === 'bubble') await bubbleSort();
-        if (type === 'selection') await selectionSort();
-        if (type === 'insertion') await insertionSort();
-        if (type === 'merge') await mergeSort();
+        await bubbleSort();
 
         displayCards([], Array.from(
             {length: myMax},
             (_, i) => i
         ));
 
-        status(type + ' sort complete!');
+        status('Bubble sort complete!');
         mySorting = false;
     }
 
@@ -181,109 +175,7 @@
         }
     }
 
-    // SELECTION SORT
-    async function selectionSort() {
-        for (let i = 0; i < myMax; i++) {
-            let min = i;
 
-            for (let j = i + 1; j < myMax; j++) {
-                displayCards([min, j]);
-                await wait(600);
-
-                if (myCards[j] < myCards[min]) {
-                    min = j;
-                }
-            }
-
-            let temp = myCards[i];
-            myCards[i] = myCards[min];
-            myCards[min] = temp;
-
-            displayCards([i, min]);
-            await wait(500);
-        }
-    }
-
-    // INSERTION SORT
-    async function insertionSort() {
-        for (let i = 1; i < myMax; i++) {
-            let key = myCards[i];
-            let j = i - 1;
-
-            while (j >= 0 && myCards[j] > key) {
-                displayCards([j, j + 1]);
-                await wait(600);
-
-                myCards[j + 1] = myCards[j];
-                j--;
-
-                displayCards([j + 1]);
-                await wait(400);
-            }
-
-            myCards[j + 1] = key;
-
-            displayCards([j + 1]);
-            await wait(500);
-        }
-    }
-
-    // MERGE SORT
-    async function mergeSort() {
-        async function merge(left, middle, right) {
-            let leftArray = myCards.slice(left, middle + 1);
-            let rightArray = myCards.slice(middle + 1, right + 1);
-
-            let i = 0;
-            let j = 0;
-            let k = left;
-
-            while (i < leftArray.length && j < rightArray.length) {
-                displayCards([k]);
-                await wait(500);
-
-                if (leftArray[i] <= rightArray[j]) {
-                    myCards[k] = leftArray[i];
-                    i++;
-                } else {
-                    myCards[k] = rightArray[j];
-                    j++;
-                }
-
-                displayCards([k]);
-                await wait(400);
-                k++;
-            }
-
-            while (i < leftArray.length) {
-                myCards[k] = leftArray[i];
-                displayCards([k]);
-                await wait(400);
-                i++;
-                k++;
-            }
-
-            while (j < rightArray.length) {
-                myCards[k] = rightArray[j];
-                displayCards([k]);
-                await wait(400);
-                j++;
-                k++;
-            }
-        }
-
-        async function divide(left, right) {
-            if (left >= right) return;
-
-            let middle = Math.floor((left + right) / 2);
-
-            await divide(left, middle);
-            await divide(middle + 1, right);
-            await merge(left, middle, right);
-        }
-
-        await divide(0, myMax - 1);
-    }
 </script>
 
 
