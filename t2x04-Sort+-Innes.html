@@ -9,16 +9,26 @@
 <p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2x04-Sort%2B-Innes.html" target="_blank" rel="noopener noreferrer">View This Page's HTML Source</a></p>
 <style>
         #myCards {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr));
+            justify-items: center;
+            align-items: center;
             gap: 12px;
-            margin: 30px;
+            width: min(100%, 1100px);
+            margin: 30px auto;
+            padding: 0 8px;
         }
 
-        .card {
-            width: 75px;
+        #myCards .card {
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 82px;
+            min-width: 0;
             height: 100px;
+            padding: 6px 3px;
+            margin: 0;
+            overflow: hidden;
+            white-space: nowrap;
             background: #25204a;
             color: white;
             border: 3px solid #7770c9;
@@ -27,13 +37,20 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            font-size: 30px;
+            gap: 7px;
+            font-size: clamp(18px, 2.4vw, 30px);
+            line-height: 1;
             font-weight: bold;
             transition: transform 0.3s, background 0.3s;
         }
 
-        .card small {
-            font-size: 12px;
+        #myCards .card small {
+            display: block;
+            max-width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
+            font-size: clamp(8px, .9vw, 12px);
+            line-height: 1;
             font-weight: normal;
         }
 
