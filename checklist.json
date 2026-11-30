@@ -1,12 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T16:19:48.783Z",
+  "updatedAt": "2026-11-30T16:19:50.443Z",
   "items": [
-    {
-      "id": "7940a93d-25cd-4cf5-9298-3e2b865c3781",
-      "text": "LocalStorage",
-      "completed": false
-    },
     {
       "id": "fb22b07b-ddaf-4a01-bffc-d1b9727f382a",
       "text": "Gametemplates",
