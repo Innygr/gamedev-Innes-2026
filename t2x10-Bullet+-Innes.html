@@ -17,6 +17,9 @@
   #target { width:54px; height:54px; z-index:3; }
   .wall { position:absolute; background:linear-gradient(135deg,#64748b,#1e293b); border:2px solid #cbd5e1; border-radius:5px; box-shadow:0 0 12px #0ea5e9aa; z-index:2; }
   #projectile { position:absolute; width:22px; height:22px; object-fit:contain; display:none; z-index:6; pointer-events:none; }
+  @keyframes shotFade { to { opacity:0; scale:.45; } }
+  #projectile.fading { animation:shotFade .32s ease-out forwards; }
+  .enemy { position:absolute; width:48px; height:48px; object-fit:contain; z-index:4; pointer-events:none; }
   .explosion { position:absolute; width:110px; height:110px; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; z-index:8; background:radial-gradient(circle,#fff 0 8%,#fde047 12%,#f97316 35%,#dc2626 58%,transparent 72%); animation:boom .42s ease-out forwards; }
   @keyframes boom { from { opacity:1; scale:.15 } to { opacity:0; scale:1.5 } }
   .game-controls { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-top:.9rem; }
@@ -31,7 +34,7 @@
 <p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2x10-Bullet%2B-Innes.html" target="_blank" rel="noopener noreferrer">View This Page's HTML Source</a></p>
 <main class="game-wrap">
   <h1>t2x10 - Charged Bullet Arena</h1>
-  <p>Move with <strong>WASD</strong>. Press <strong>A</strong> to face left or <strong>D</strong> to face right. Hold <strong>Fire</strong> to charge, then release to launch a straight horizontal shot in the direction you face. Only a fully charged (100%) shot explodes on impact.</p>
+  <p>Move with <strong>WASD</strong>. Press <strong>A</strong> to face left or <strong>D</strong> to face right. Hold <strong>Space</strong> or <strong>Hold to Fire</strong> to charge a shot; at 100% it explodes on impact. <strong>Click/tap the arena</strong> for a quick shot that fades away without exploding.</p>
   <div class="game-hud" aria-live="polite">
     <span>Charge: <span id="chargeTrack"><span id="chargeFill"></span></span> <output id="chargePercent">0%</output></span>
     <span>Hits: <output id="hits">0</output></span>
@@ -39,7 +42,8 @@
   </div>
   <div id="arena" aria-label="Game arena">
     <img id="player" class="actor" src="NegInny.png" alt="Player">
-    <img id="target" class="actor" src="spectre.png" alt="Target">
+    <img id="target" class="actor" src="spectre.png" alt="Enemy">
+    <img class="enemy" src="spectre.png" alt=""><img class="enemy" src="spectre.png" alt=""><img class="enemy" src="spectre.png" alt="">
     <img id="projectile" src="big_shot.png" alt="">
     <div class="wall" style="left:25%;top:0;width:24px;height:42%"></div>
     <div class="wall" style="left:25%;bottom:0;width:24px;height:35%"></div>
@@ -51,7 +55,7 @@
   <div class="game-controls">
     <button id="fireButton" type="button">Hold to Fire</button>
     <button id="resetButton" type="button">Reset Arena</button>
-    <span class="wall-note">Keyboard: hold Space, release to fire. Touch: hold the Fire button.</span>
+    <span class="wall-note">Hold Space / Fire to charge. Click or tap the arena for a quick fading shot.</span>
   </div>
   <p id="gameMessage" role="status" aria-live="polite">Find a clear line to the target!</p>
 </main>
@@ -74,6 +78,7 @@
 (() => {
   const arena=document.getElementById("arena"), player=document.getElementById("player");
   const target=document.getElementById("target"), projectile=document.getElementById("projectile");
+  const enemies=[target,...arena.querySelectorAll(".enemy")];
   const fireButton=document.getElementById("fireButton"), chargeFill=document.getElementById("chargeFill");
   const chargePercent=document.getElementById("chargePercent"), message=document.getElementById("gameMessage");
   const hitsOutput=document.getElementById("hits"), targetStatus=document.getElementById("targetStatus");
@@ -99,6 +104,10 @@
     [tx,ty]=spot||[w-90,h/2];targetActive=true;target.style.display="block";
     targetStatus.textContent="Active";placeActors();
   }
+  function placeExtraEnemies(){
+    const w=arena.clientWidth,h=arena.clientHeight,positions=[[.70,.12],[.82,.48],[.67,.82]];
+    arena.querySelectorAll(".enemy").forEach((enemy,i)=>{enemy.style.left=(w*positions[i][0])+"px";enemy.style.top=(h*positions[i][1])+"px";enemy.style.display="block";});
+  }
   function movePlayer(dx,dy){
     const blocks=wallRects(),w=arena.clientWidth,h=arena.clientHeight;
     const nx=clamp(px+dx,0,w-playerSize);
@@ -110,26 +119,33 @@
   function setCharge(v){charge=clamp(v,0,100);chargeFill.style.width=charge+"%";chargePercent.textContent=Math.round(charge)+"%";}
   function startCharge(){if(charging||shot)return;charging=true;setCharge(0);message.textContent="Charging… release to fire!";}
   function stopCharge(){if(!charging)return;charging=false;
-    const power=Math.max(15,charge);
-    fireShot(power);
-    message.textContent=power>=100?"FULL CHARGE! Shot launched!":"Shot launched — it will only explode at 100% charge.";
-    setCharge(0);}
+    const power=Math.max(15,charge);fireShot(power);
+    message.textContent=power>=100?"FULL CHARGE! Explosive shot launched!":"Shot launched — it will fade on impact.";setCharge(0);}
   function fireShot(power){
+    projectile.classList.remove("fading");
     const size=shotSize+power*.12;
     const startX=facing===1?px+playerSize:px-size;
-    shot={x:startX,y:py+playerSize/2-size/2,vx:facing*8,vy:0,power};
+    shot={x:startX,y:py+playerSize/2-size/2,vx:facing*8,vy:0,power,explosive:power>=100};
     projectile.style.display="block";projectile.style.width=size+"px";projectile.style.height=size+"px";
     projectile.style.transform=facing===-1?"scaleX(-1)":"scaleX(1)";
     projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";
   }
-  function impact(x,y,hitTarget){
-    if(shot.power>=100){
+  function fadeShot(){shot=null;projectile.classList.add("fading");setTimeout(()=>{if(!shot){projectile.style.display="none";projectile.classList.remove("fading");}},330);}
+  function impact(x,y,hitEnemy){
+    if(!shot.explosive){message.textContent="Quick shot faded away — no explosion.";fadeShot();return;}
+    if(shot.explosive){
       const boom=document.createElement("div");boom.className="explosion";
       boom.style.left=x+"px";boom.style.top=y+"px";arena.appendChild(boom);setTimeout(()=>boom.remove(),450);
-      if(hitTarget&&targetActive){
-        hits++;hitsOutput.textContent=hits;targetActive=false;target.style.display="none";
-        targetStatus.textContent="Hit!";message.textContent="BOOM! Full-charge target hit. A new target is appearing…";
-        setTimeout(resetTarget,800);
+      if(hitEnemy){
+        hits++;hitsOutput.textContent=hits;hitEnemy.style.display="none";
+        if(hitEnemy===target){targetActive=false;targetStatus.textContent="Hit!";}
+        message.textContent="BOOM! Enemy hit!";
+        setTimeout(()=>{const w=arena.clientWidth,h=arena.clientHeight;let x,y,tries=0;
+          do{x=Math.random()*(w-60);y=Math.random()*(h-60);tries++;}
+          while(tries<30&&(wallRects().some(b=>overlaps(rect(x,y,48,48),b))||overlaps(rect(x,y,48,48),rect(px,py,playerSize,playerSize))));
+          hitEnemy.style.left=x+"px";hitEnemy.style.top=y+"px";hitEnemy.style.display="block";
+          if(hitEnemy===target){tx=x;ty=y;targetActive=true;targetStatus.textContent="Active";}
+        },700);
       }else message.textContent="BOOM! Full-charge shot hit a wall.";
     }else{
       message.textContent="The shot hit, but it needs 100% charge to explode.";
@@ -140,11 +156,11 @@
     if(!shot)return;
     shot.x+=shot.vx;shot.y+=shot.vy;
     const size=shotSize+shot.power*.12,shotRect=rect(shot.x,shot.y,size,size);
-    const hitTarget=targetActive&&overlaps(shotRect,rect(tx,ty,targetSize,targetSize));
+    const hitEnemy=enemies.find(enemy=>enemy.style.display!=="none"&&overlaps(shotRect,rect(parseFloat(enemy.style.left)||0,parseFloat(enemy.style.top)||0,targetSize,targetSize)));
     const hitWall=wallRects().some(b=>overlaps(shotRect,b));
     const outside=shot.x< -size||shot.y< -size||shot.x>arena.clientWidth||shot.y>arena.clientHeight;
     projectile.style.left=shot.x+"px";projectile.style.top=shot.y+"px";
-    if(hitTarget||hitWall)impact(shot.x+size/2,shot.y+size/2,hitTarget);
+    if(hitEnemy||hitWall)impact(shot.x+size/2,shot.y+size/2,hitEnemy||null);
     else if(outside){shot=null;projectile.style.display="none";message.textContent="Shot travelled out of the arena."; }
   }
   function frame(timestamp){
@@ -159,8 +175,9 @@
   }
   function resetGame(){
     keys.clear();charging=false;shot=null;setCharge(0);hits=0;hitsOutput.textContent="0";
-    targetStatus.textContent="Active";projectile.style.display="none";
-    px=35;py=(arena.clientHeight-playerSize)/2;facing=1;player.style.transform="scaleX(1)";placeActors();resetTarget();
+    targetStatus.textContent="Active";projectile.style.display="none";projectile.classList.remove("fading");
+    enemies.forEach(enemy=>enemy.style.display="block");
+    px=35;py=(arena.clientHeight-playerSize)/2;facing=1;player.style.transform="scaleX(1)";placeActors();resetTarget();placeExtraEnemies();
     message.textContent="Find a clear line to the target!";
   }
   window.addEventListener("keydown",e=>{
@@ -176,6 +193,7 @@
   fireButton.addEventListener("pointerup",e=>{e.preventDefault();stopCharge();});
   fireButton.addEventListener("pointercancel",stopCharge);
   fireButton.addEventListener("lostpointercapture",stopCharge);
+  arena.addEventListener("click",e=>{if(e.target.closest(".wall")||shot||charging)return;fireShot(0);message.textContent="Quick shot fired — it will fade without exploding.";});
   document.getElementById("resetButton").addEventListener("click",resetGame);
   window.addEventListener("resize",()=>{px=clamp(px,0,arena.clientWidth-playerSize);py=clamp(py,0,arena.clientHeight-playerSize);placeActors();});
   resetGame();requestAnimationFrame(frame);
