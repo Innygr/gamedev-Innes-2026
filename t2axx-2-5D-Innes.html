@@ -140,6 +140,8 @@ let myNegInnyDisplay = null;
 let myNegInnyModel = null;
 let myNegInnyLight = null;
 let myNegInnyDisplayLight = null;
+let myNegInnyHandGroup = null;
+let myNegInnyHandModel = null;
 
 /* =========================================================
    HELPER FUNCTIONS
@@ -212,6 +214,7 @@ function myInitGame() {
   myBuildArena();
   myLoadNegInnyModel();
   myBuildControlPad();
+  myLoadNegInnyHand();
   myBuildGuardVisual();
   mySpawnEnemies();
   myClock = new THREE.Clock();
@@ -349,6 +352,53 @@ function myLoadNegInnyModel() {
   }, undefined, error => {
     console.error("Could not load Lua/NegInny.fbx:", error);
     myShowToast("NEGINNY MODEL FAILED TO LOAD");
+  });
+}
+
+/* =========================================================
+   NEGINNY HAND — standalone floating half-circle hand model
+   ========================================================= */
+function myLoadNegInnyHand() {
+  const handGroup = new THREE.Group();
+  handGroup.name = "NegInny_FirstPerson_Hand";
+  handGroup.position.set(0.62, -0.39, -0.70);
+  handGroup.rotation.set(-0.08, -0.18, 0.12);
+  handGroup.visible = false;
+  myNegInnyHandGroup = handGroup;
+  myCamera.add(handGroup);
+
+  const loader = new FBXLoader();
+  loader.load("Assets/NegInnyHand.fbx", model => {
+    model.name = "NegInny_Hand_Model";
+    model.traverse(child => {
+      if (!child.isMesh) return;
+      child.castShadow = false;
+      child.receiveShadow = false;
+      if (child.material) {
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach(material => {
+          material.side = THREE.DoubleSide;
+          if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+          if (myDomainActive && material.color) material.color.set(0x75419a);
+        });
+      }
+    });
+
+    // Normalize the imported FBX around its center so the first-person
+    // placement stays predictable even if the source file uses a large scale.
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
+    model.scale.setScalar(0.34 / maxDimension);
+    const scaledBounds = new THREE.Box3().setFromObject(model);
+    const center = scaledBounds.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -center.y, -center.z);
+    handGroup.add(model);
+    myNegInnyHandModel = model;
+    myShowToast("NEGINNY HAND LOADED");
+  }, undefined, error => {
+    console.error("Could not load Assets/NegInnyHand.fbx:", error);
+    myShowToast("NEGINNY HAND FAILED TO LOAD");
   });
 }
 
@@ -753,6 +803,10 @@ function myLoop() {
   if (myNegInnyLight) myNegInnyLight.intensity = (myDomainActive ? 4.1 : 3.2) * lightPulse;
   if (myNegInnyDisplayLight) myNegInnyDisplayLight.intensity = (myDomainActive ? 4.6 : 3.8) * lightPulse;
   if (myPadGroup) myPadGroup.rotation.z = -0.08 + Math.sin(performance.now() * 0.002) * 0.012;
+  if (myNegInnyHandGroup && myNegInnyHandGroup.visible) {
+    myNegInnyHandGroup.rotation.z = 0.12 + Math.sin(performance.now() * 0.0018) * 0.018;
+    myNegInnyHandGroup.position.y = -0.39 + Math.sin(performance.now() * 0.002) * 0.008;
+  }
   if (myNegInnyDisplay && myNegInnyDisplay.visible) myNegInnyDisplay.rotation.y += delta * 0.42;
   if (myRenderer) myRenderer.render(myScene, myCamera);
 }
@@ -763,6 +817,7 @@ function myLoop() {
 function myStartGame() {
   myElement("overlay").classList.add("hidden");
   if (myNegInnyDisplay) myNegInnyDisplay.visible = false;
+  if (myNegInnyHandGroup) myNegInnyHandGroup.visible = true;
   myGameRunning = true;
   myGuardTimer = 0;
   if (myGuardVisual) myGuardVisual.visible = false;
@@ -776,6 +831,7 @@ function myStartGame() {
 function myGameOverScreen() {
   myGameRunning = false;
   if (myNegInnyDisplay) myNegInnyDisplay.visible = true;
+  if (myNegInnyHandGroup) myNegInnyHandGroup.visible = false;
   myElement("overlayTitle").textContent = "NEGINNY DOWN";
   myElement("overlayText").textContent = "Targets disabled: " + myScore + ". Restart the test to try again.";
   myElement("startButton").textContent = "RESTART";
@@ -785,6 +841,7 @@ function myGameOverScreen() {
 function myRestartGame() {
   myGameRunning = false;
   if (myNegInnyDisplay) myNegInnyDisplay.visible = true;
+  if (myNegInnyHandGroup) myNegInnyHandGroup.visible = false;
   myHealth = 100; myScore = 0;
   myGuardTimer = 0; myGuardCooldown = 0;
   if (myGuardVisual) myGuardVisual.visible = false;
