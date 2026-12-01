@@ -1,2 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2.5D - NegInny | Innes</title>
 <link rel="stylesheet" href="t2-theme.css">
+<style>
+:root{color-scheme:dark;--cyan:#63f4ff;--panel:#101b29;--line:#24465a}
+*{box-sizing:border-box}
+body{margin:0;background:#080d16;color:#eafaff;font-family:Arial,sans-serif}
+.page{max-width:1150px;margin:auto;padding:18px}
+h1,h2{color:var(--cyan)}
+h1{text-align:center;text-shadow:0 0 18px #00cfff66}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+#gameWrap{position:relative;width:100%;height:min(68vh,650px);min-height:360px;background:#05080e;border:2px solid #28758a;border-radius:10px;overflow:hidden}
+#game{width:100%;height:100%;display:block}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#030812b8;padding:24px}
+#overlay.hidden{display:none}
+#overlayCard{max-width:540px;background:#0c1725ed;border:1px solid #56d9ed;border-radius:14px;padding:22px;box-shadow:0 0 35px #00cfff33}
+#hud{position:absolute;inset:12px 14px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none;text-shadow:0 2px 5px #000;font-weight:bold}
+.hudbox{background:#07111dcc;border:1px solid #3a9eb3;border-radius:8px;padding:8px 11px}
+#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#bafaff;box-shadow:0 0 7px #00dfff}
+#crosshair:before{width:2px;height:18px;left:8px}
+#crosshair:after{height:2px;width:18px;top:8px}
+#toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:#07111de8;border:1px solid #4cd8ed;border-radius:8px;padding:8px 13px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+#toast.show{opacity:1}
+#bottomHud{position:absolute;bottom:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;gap:10px;pointer-events:none}
+#weaponReadout{background:#07111ddd;border:1px solid #4cd8ed;padding:8px 12px;border-radius:8px}
+#healthReadout{font-weight:bold;color:#a7ffcb;text-shadow:0 2px 5px #000}
+.controls{display:flex;flex-wrap:wrap;gap:9px}
+button{border:0;border-radius:8px;padding:11px 16px;background:#37cde0;color:#06121b;font-weight:bold;cursor:pointer}
+button:hover{background:#9af8ff}
+button.secondary{background:#263e52;color:#eafaff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.mode.active{outline:2px solid #a8fbff;box-shadow:0 0 12px #00dfff77}
+.muted{color:#a8bdc9;line-height:1.5}
+.key{display:inline-block;padding:3px 7px;margin:2px;background:#07111d;border:1px solid #426174;border-radius:5px;font-family:monospace;color:#8cf5ff}
+#modeButtons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#modeButtons button{flex:1 1 120px}
+@media(max-width:600px){.page{padding:9px}#gameWrap{height:58vh;min-height:330px}.panel{padding:12px}#hud{font-size:.8rem}.hudbox{padding:6px}}
+</style>
+</head>
+<body class="t2-page">
+<div class="page">
+<p class="t2-css-source"><a href="t2-theme.css" target="_blank" rel="noopener noreferrer">View T2 CSS source code</a></p>
+<p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2axx-2-5D-Innes.html" target="_blank" rel="noopener noreferrer">View This Page's HTML Source</a></p>
+<h1>NEGINNY: 2.5D TEST BUILD</h1>
+<div class="panel">
+  <strong>Prototype build 0.1</strong>
+  <p class="muted">A first-person PvE experiment using the repository's game-template structure and local Three.js library. The environment uses flat wall panels; enemies are actual 3D models built from geometry.</p>
+</div>
+<div id="gameWrap">
+  <canvas id="game" aria-label="First-person 2.5D game arena"></canvas>
+  <div id="hud">
+    <div class="hudbox">AREA <span id="areaName">01 / TEST HALL</span></div>
+    <div class="hudbox">TARGETS <span id="targetCount">0</span></div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="bottomHud">
+    <div id="weaponReadout">CONTROL PAD · <span id="modeName">PULSE</span></div>
+    <div id="healthReadout">INTEGRITY <span id="health">100</span>%</div>
+  </div>
+  <div id="overlay">
+    <div id="overlayCard">
+      <h2 id="overlayTitle">NEG-INNY: TEST BUILD</h2>
+      <p id="overlayText">Enter the test hall. Find the targets. Try not to get surrounded.</p>
+      <button id="startButton">ENTER THE HALL</button>
+      <p class="muted">Click to capture the mouse. Press Esc to release it.</p>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <h2>CONTROL PAD</h2>
+  <p class="muted">The weapon is a multi-mode control pad. Change its output rather than swapping to a conventional gun.</p>
+  <div id="modeButtons">
+    <button class="mode active" data-mode="pulse">1 · PULSE</button>
+    <button class="mode" data-mode="blast">2 · BLAST</button>
+    <button class="mode" data-mode="beam">3 · BEAM</button>
+    <button class="mode" data-mode="guard">4 · GUARD</button>
+  </div>
+</div>
+<div class="panel">
+  <h2>CONTROLS</h2>
+  <p><span class="key">W A S D</span> Move · <span class="key">Mouse</span> Look · <span class="key">Click</span> Use control pad · <span class="key">1–4</span> Change mode · <span class="key">Shift</span> Sprint · <span class="key">R</span> Restart</p>
+  <p class="muted">Mobile/touch: use the on-screen movement pad and look area after entering the hall.</p>
+  <div class="controls">
+    <button id="restartButton" class="secondary">Restart test</button>
+    <button id="unlockButton" class="secondary">Release mouse</button>
+  </div>
+</div>
+<div class="panel">
+  <h2>BUILD NOTES</h2>
+  <ul class="muted">
+    <li>Built around the repository's game-template conventions: global game state, helper functions, input handlers, collision checks, and a main update loop.</li>
+    <li>Three.js is loaded from the repository's local <code>three.min.js</code>; no CDN is required.</li>
+    <li>Walls are flat panels. Enemy bodies, heads, limbs, and cores are separate 3D meshes.</li>
+    <li>NegInny is the player identity; the first-person camera means the player body is not normally visible.</li>
+    <li>The Domain Expansion is intentionally hidden. It is not listed as a normal weapon mode.</li>
+  </ul>
+</div>
+</div>
+<script src="three.min.js"></script>
+<script>
+"use strict";
 
+/* =========================================================
+   GLOBAL VARIABLES — follows the T2 game-template pattern
+   ========================================================= */
+let myScene, myCamera, myRenderer, myClock;
+let myPlayer = { x: 0, z: 5, yaw: 0, pitch: 0, speed: 4.5 };
+let myKeys = {};
+let myEnemies = [];
+let myShots = [];
+let myEffects = [];
+let myWalls = [];
+let myGameRunning = false;
+let myHealth = 100;
+let myScore = 0;
+let myMode = "pulse";
+let myLastShot = 0;
+let myLastDamage = 0;
+let myDomainActive = false;
+let myDomainTimer = 0;
+let mySecretSequence = "";
+let myToastTimer = null;
+let myTouchMove = { x: 0, z: 0 };
+let myLookTouch = null;
+let myPointerLocked = false;
+let myAnimationFrame = 0;
+let myPadGroup;
+
+/* =========================================================
+   HELPER FUNCTIONS
+   ========================================================= */
+function myElement(id) { return document.getElementById(id); }
+function myClamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+function myDistance2D(ax, az, bx, bz) { return Math.hypot(ax - bx, az - bz); }
+function myShowToast(message) {
+  const toast = myElement("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(myToastTimer);
+  myToastTimer = setTimeout(() => toast.classList.remove("show"), 1900);
+}
+function mySetMode(mode) {
+  if (!["pulse", "blast", "beam", "guard"].includes(mode)) return;
+  myMode = mode;
+  const labels = { pulse: "PULSE", blast: "BLAST", beam: "BEAM", guard: "GUARD" };
+  myElement("modeName").textContent = labels[mode];
+  document.querySelectorAll(".mode").forEach(button => {
+    button.classList.toggle("active", button.dataset.mode === mode);
+  });
+  if (myPadGroup) myPadGroup.userData.mode = mode;
+}
+function myUpdateHud() {
+  myElement("health").textContent = Math.ceil(myHealth);
+  myElement("targetCount").textContent = myEnemies.filter(enemy => enemy.userData.active).length;
+}
+function myDisposeObject(object) {
+  if (!object) return;
+  object.traverse(child => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      materials.forEach(material => material.dispose());
+    }
+  });
+  if (object.parent) object.parent.remove(object);
+}
+
+/* =========================================================
+   WORLD / TEMPLATE SETUP
+   ========================================================= */
+function myInitGame() {
+  const canvas = myElement("game");
+  myScene = new THREE.Scene();
+  myScene.background = new THREE.Color(0x070d18);
+  myScene.fog = new THREE.Fog(0x070d18, 9, 32);
+
+  myCamera = new THREE.PerspectiveCamera(74, 1, 0.08, 90);
+  myCamera.position.set(myPlayer.x, 1.65, myPlayer.z);
+  myCamera.rotation.order = "YXZ";
+
+  myRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  myRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+  myRenderer.shadowMap.enabled = true;
+  myRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  myRenderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  myScene.add(new THREE.HemisphereLight(0x9ccfff, 0x17202a, 1.6));
+  const mainLight = new THREE.DirectionalLight(0xb7eaff, 1.6);
+  mainLight.position.set(-4, 9, 6);
+  mainLight.castShadow = true;
+  myScene.add(mainLight);
+
+  myBuildArena();
+  myBuildControlPad();
+  mySpawnEnemies();
+  myClock = new THREE.Clock();
+  myResize();
+  window.addEventListener("resize", myResize);
+  myAnimationFrame = requestAnimationFrame(myLoop);
+}
+function myResize() {
+  if (!myRenderer || !myCamera) return;
+  const wrap = myElement("gameWrap");
+  const width = Math.max(1, wrap.clientWidth);
+  const height = Math.max(1, wrap.clientHeight);
+  myCamera.aspect = width / height;
+  myCamera.updateProjectionMatrix();
+  myRenderer.setSize(width, height, false);
+}
+
+/* =========================================================
+   2.5D MAP — flat wall planes with a 3D floor and ceiling
+   ========================================================= */
+function myMakeWall(x, y, z, width, height, color, rotationY) {
+  const geometry = new THREE.PlaneGeometry(width, height);
+  const material = new THREE.MeshStandardMaterial({
+    color, roughness: 0.88, metalness: 0.08, side: THREE.DoubleSide
+  });
+  const wall = new THREE.Mesh(geometry, material);
+  wall.position.set(x, y, z);
+  wall.rotation.y = rotationY || 0;
+  wall.receiveShadow = true;
+  myScene.add(wall);
+  myWalls.push({ x, z, width, height, rotationY: rotationY || 0 });
+  return wall;
+}
+function myBuildArena() {
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 34),
+    new THREE.MeshStandardMaterial({ color: 0x182431, roughness: 0.95 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0;
+  floor.receiveShadow = true;
+  myScene.add(floor);
+
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 34),
+    new THREE.MeshStandardMaterial({ color: 0x101b29, side: THREE.DoubleSide, roughness: 1 })
+  );
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = 5;
+  myScene.add(ceiling);
+
+  // The map is assembled from flat 2D wall panels.
+  const wallColor = 0x294254;
+  myMakeWall(0, 2.5, -12, 28, 5, 0x36556a, 0);
+  myMakeWall(-14, 2.5, 0, 24, 5, wallColor, Math.PI / 2);
+  myMakeWall(14, 2.5, 0, 24, 5, wallColor, Math.PI / 2);
+  myMakeWall(0, 2.5, 12, 28, 5, 0x263d50, 0);
+
+  // Internal wall panels create lanes and cover.
+  myMakeWall(-5, 1.7, -4, 7, 3.4, 0x426176, 0);
+  myMakeWall(5, 1.7, -7, 6, 3.4, 0x426176, 0);
+  myMakeWall(0, 1.7, 3, 5, 3.4, 0x36566b, Math.PI / 2);
+
+  const grid = new THREE.GridHelper(28, 28, 0x24718b, 0x183548);
+  grid.position.y = 0.012;
+  myScene.add(grid);
+
+  // A few flat glowing strips make the corridor readable.
+  for (let z = -10; z <= 10; z += 5) {
+    const strip = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.08, 1.5),
+      new THREE.MeshBasicMaterial({ color: 0x36d8ed })
+    );
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(0, 0.025, z);
+    myScene.add(strip);
+  }
+}
+
+/* =========================================================
+   CONTROL PAD — visible 3D first-person device
+   ========================================================= */
+function myBuildControlPad() {
+  myPadGroup = new THREE.Group();
+  const shell = new THREE.Mesh(
+    new THREE.BoxGeometry(0.48, 0.28, 0.16),
+    new THREE.MeshStandardMaterial({ color: 0x182b3b, metalness: 0.7, roughness: 0.3 })
+  );
+  const screen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.13, 0.012),
+    new THREE.MeshBasicMaterial({ color: 0x3deaff })
+  );
+  screen.position.set(0, 0.025, -0.087);
+  const leftButton = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.045, 0.025, 16),
+    new THREE.MeshStandardMaterial({ color: 0x4bd7ee, metalness: 0.4 })
+  );
+  leftButton.rotation.x = Math.PI / 2;
+  leftButton.position.set(-0.15, -0.07, -0.095);
+  const rightButton = leftButton.clone();
+  rightButton.position.x = 0.15;
+  myPadGroup.add(shell, screen, leftButton, rightButton);
+  myPadGroup.position.set(0.42, -0.34, -0.72);
+  myPadGroup.rotation.set(-0.12, -0.18, -0.08);
+  myCamera.add(myPadGroup);
+  myScene.add(myCamera);
+}
+
+/* =========================================================
+   ENEMIES — fully 3D procedural creatures
+   ========================================================= */
+function myCreateEnemy(x, z, variant) {
+  const enemy = new THREE.Group();
+  const coreColor = variant === 1 ? 0xff547a : variant === 2 ? 0xb27aff : 0xff8a42;
+  const bodyMaterial = new THREE.MeshStandardMaterial({ color: coreColor, roughness: 0.52, metalness: 0.18 });
+  const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x151b28, roughness: 0.8 });
+  const glowMaterial = new THREE.MeshBasicMaterial({ color: 0xffd5e4 });
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.55, 4, 8), bodyMaterial);
+  torso.position.y = 0.88;
+  torso.castShadow = true;
+  enemy.add(torso);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), darkMaterial);
+  head.position.set(0, 1.55, -0.03);
+  head.castShadow = true;
+  enemy.add(head);
+
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), glowMaterial);
+  eyeL.position.set(-0.11, 1.57, -0.27);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.11;
+  enemy.add(eyeL, eyeR);
+
+  for (let side of [-1, 1]) {
+    const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.42, 3, 6), darkMaterial);
+    limb.position.set(side * 0.42, 0.85, 0);
+    limb.rotation.z = side * -0.28;
+    limb.castShadow = true;
+    enemy.add(limb);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.42, 3, 6), darkMaterial);
+    leg.position.set(side * 0.18, 0.27, 0.02);
+    enemy.add(leg);
+  }
+
+  const core = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.16, 1),
+    new THREE.MeshBasicMaterial({ color: 0xfff2a6 })
+  );
+  core.position.set(0, 0.93, -0.34);
+  enemy.add(core);
+
+  enemy.position.set(x, 0, z);
+  enemy.userData = {
+    active: true, hp: variant === 2 ? 4 : 3, speed: variant === 1 ? 1.05 : 0.78,
+    attackWait: Math.random() * 1.4, phase: Math.random() * 6.28, hitFlash: 0
+  };
+  myScene.add(enemy);
+  myEnemies.push(enemy);
+  return enemy;
+}
+function mySpawnEnemies() {
+  const positions = [[-8,-8], [8,-9], [9,7], [-9,8], [2,-10]];
+  positions.forEach((position, index) => myCreateEnemy(position[0], position[1], index % 3));
+  myUpdateHud();
+}
+function myRespawnEnemy(enemy) {
+  const positions = [[-9,-9], [9,-9], [9,9], [-9,9], [0,-10], [10,0]];
+  const point = positions[Math.floor(Math.random() * positions.length)];
+  enemy.position.set(point[0], 0, point[1]);
+  enemy.userData.hp = 3;
+  enemy.userData.active = true;
+  enemy.visible = true;
+}
+
+/* =========================================================
+   COLLISION HELPERS — based on the template collision checks
+   ========================================================= */
+function myIsBlocked(x, z, radius) {
+  const r = radius || 0.34;
+  if (x < -12.9 || x > 12.9 || z < -10.9 || z > 10.9) return true;
+  const boxes = [
+    { x: -5, z: -4, w: 7, d: 0.35 },
+    { x: 5, z: -7, w: 6, d: 0.35 },
+    { x: 0, z: 3, w: 0.35, d: 5 }
+  ];
+  for (const box of boxes) {
+    if (Math.abs(x - box.x) < box.w / 2 + r && Math.abs(z - box.z) < box.d / 2 + r) return true;
+  }
+  return false;
+}
+function myMovePlayer(dx, dz) {
+  const nextX = myPlayer.x + dx;
+  const nextZ = myPlayer.z + dz;
+  if (!myIsBlocked(nextX, myPlayer.z)) myPlayer.x = nextX;
+  if (!myIsBlocked(myPlayer.x, nextZ)) myPlayer.z = nextZ;
+}
+
+/* =========================================================
+   CONTROL PAD MODES / PROJECTILE LOGIC
+   ========================================================= */
+function myCreateShot(direction, mode) {
+  const origin = myCamera.position.clone();
+  const color = mode === "blast" ? 0xffa34b : mode === "beam" ? 0x5ffaff : 0xa4ffff;
+  const radius = mode === "blast" ? 0.19 : 0.075;
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, 10, 8),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  mesh.position.copy(origin).add(direction.clone().multiplyScalar(0.7));
+  myScene.add(mesh);
+  myShots.push({
+    mesh, direction: direction.clone(), mode,
+    speed: mode === "blast" ? 13 : mode === "beam" ? 38 : 23,
+    life: mode === "beam" ? 0.11 : 1.6,
+    damage: mode === "blast" ? 4 : mode === "beam" ? 1 : 1,
+    radius: mode === "blast" ? 2.3 : 0.7
+  });
+}
+function myFirePad() {
+  if (!myGameRunning || myMode === "guard") {
+    if (myMode === "guard" && myGameRunning) myShowToast("GUARD MODE · defensive field ready");
+    return;
+  }
+  const now = performance.now();
+  const cooldown = myMode === "beam" ? 110 : myMode === "blast" ? 650 : 260;
+  if (now - myLastShot < cooldown) return;
+  myLastShot = now;
+  const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(myCamera.quaternion).normalize();
+  myCreateShot(direction, myMode);
+  if (myPadGroup) {
+    myPadGroup.position.z = -0.66;
+    setTimeout(() => { if (myPadGroup) myPadGroup.position.z = -0.72; }, 65);
+  }
+}
+function myDamageEnemy(enemy, damage, blastRadius) {
+  if (!enemy.userData.active) return;
+  enemy.userData.hp -= damage;
+  enemy.userData.hitFlash = 0.12;
+  enemy.children[0].material.emissive = new THREE.Color(0x661122);
+  if (blastRadius) {
+    myEnemies.forEach(other => {
+      if (other !== enemy && other.userData.active &&
+          myDistance2D(enemy.position.x, enemy.position.z, other.position.x, other.position.z) < blastRadius) {
+        other.userData.hp -= 2;
+        if (other.userData.hp <= 0) myDefeatEnemy(other);
+      }
+    });
+  }
+  if (enemy.userData.hp <= 0) myDefeatEnemy(enemy);
+}
+function myDefeatEnemy(enemy) {
+  if (!enemy.userData.active) return;
+  enemy.userData.active = false;
+  enemy.visible = false;
+  myScore++;
+  myShowToast("TARGET DISABLED");
+  myUpdateHud();
+  setTimeout(() => {
+    if (myGameRunning && !myDomainActive) myRespawnEnemy(enemy);
+    myUpdateHud();
+  }, 2400);
+}
+
+/* =========================================================
+   SECRET DOMAIN EXPANSION — deliberately undocumented input
+   ========================================================= */
+function myActivateDomain() {
+  if (!myGameRunning || myDomainActive) return;
+  myDomainActive = true;
+  myDomainTimer = 9;
+  myScene.fog.color.set(0x210d36);
+  myScene.fog.near = 2;
+  myScene.fog.far = 25;
+  myScene.background = new THREE.Color(0x10051e);
+  myScene.children.forEach(object => {
+    if (object.isMesh && object.material && object.material.color && object !== myPadGroup) {
+      object.userData.domainOriginal = object.material.color.getHex();
+      object.material.color.set(0x54306f);
+    }
+  });
+  myEnemies.forEach(enemy => {
+    if (enemy.userData.active) {
+      enemy.userData.hp -= 2;
+      if (enemy.userData.hp <= 0) myDefeatEnemy(enemy);
+    }
+  });
+  myShowToast("DOMAIN EXPANSION");
+  myElement("overlayTitle").textContent = "DOMAIN EXPANSION";
+  myElement("overlayText").textContent = "The test hall has been overwritten.";
+}
+function myEndDomain() {
+  myDomainActive = false;
+  myScene.fog.color.set(0x070d18);
+  myScene.fog.near = 9;
+  myScene.fog.far = 32;
+  myScene.background = new THREE.Color(0x070d18);
+  myScene.children.forEach(object => {
+    if (object.isMesh && object.material && object.material.color && object.userData.domainOriginal !== undefined) {
+      object.material.color.set(object.userData.domainOriginal);
+      delete object.userData.domainOriginal;
+    }
+  });
+  myShowToast("DOMAIN COLLAPSED");
+}
+
+/* =========================================================
+   GAME UPDATE LOOP
+   ========================================================= */
+function myUpdateEnemies(delta) {
+  myEnemies.forEach(enemy => {
+    if (!enemy.userData.active) return;
+    const dx = myPlayer.x - enemy.position.x;
+    const dz = myPlayer.z - enemy.position.z;
+    const distance = Math.hypot(dx, dz);
+    enemy.userData.phase += delta * 4;
+    enemy.position.y = Math.sin(enemy.userData.phase) * 0.045;
+    enemy.rotation.y = Math.atan2(dx, dz);
+    if (distance > 1.35) {
+      const speed = enemy.userData.speed * (myDomainActive ? 0.55 : 1);
+      const stepX = (dx / Math.max(distance, 0.001)) * speed * delta;
+      const stepZ = (dz / Math.max(distance, 0.001)) * speed * delta;
+      if (!myIsBlocked(enemy.position.x + stepX, enemy.position.z, 0.42)) enemy.position.x += stepX;
+      if (!myIsBlocked(enemy.position.x, enemy.position.z + stepZ, 0.42)) enemy.position.z += stepZ;
+    } else if (performance.now() - myLastDamage > 700) {
+      myHealth = Math.max(0, myHealth - (myDomainActive ? 3 : 7));
+      myLastDamage = performance.now();
+      myUpdateHud();
+      if (myHealth <= 0) myGameOverScreen();
+    }
+  });
+}
+function myUpdateShots(delta) {
+  for (let i = myShots.length - 1; i >= 0; i--) {
+    const shot = myShots[i];
+    shot.life -= delta;
+    shot.mesh.position.addScaledVector(shot.direction, shot.speed * delta);
+    let hit = false;
+    for (const enemy of myEnemies) {
+      if (!enemy.userData.active) continue;
+      const target = enemy.position.clone();
+      target.y += 1;
+      if (shot.mesh.position.distanceTo(target) < shot.radius + 0.55) {
+        myDamageEnemy(enemy, shot.damage, shot.mode === "blast" ? 2.7 : 0);
+        hit = true;
+        break;
+      }
+    }
+    if (hit || shot.life <= 0 || shot.mesh.position.distanceTo(myCamera.position) > 30) {
+      myScene.remove(shot.mesh);
+      shot.mesh.geometry.dispose();
+      shot.mesh.material.dispose();
+      myShots.splice(i, 1);
+    }
+  }
+}
+function myUpdatePlayer(delta) {
+  const forward = (myKeys.KeyW ? 1 : 0) - (myKeys.KeyS ? 1 : 0) + myTouchMove.z;
+  const sideways = (myKeys.KeyD ? 1 : 0) - (myKeys.KeyA ? 1 : 0) + myTouchMove.x;
+  const sprint = myKeys.ShiftLeft || myKeys.ShiftRight ? 1.55 : 1;
+  const length = Math.hypot(forward, sideways) || 1;
+  const speed = myPlayer.speed * sprint * delta;
+  const sin = Math.sin(myPlayer.yaw), cos = Math.cos(myPlayer.yaw);
+  const dx = ((sideways * cos) + (forward * sin)) / length * speed;
+  const dz = ((sideways * -sin) - (forward * cos)) / length * speed;
+  myMovePlayer(dx, dz);
+  myCamera.position.set(myPlayer.x, 1.65, myPlayer.z);
+  myCamera.rotation.set(myPlayer.pitch, myPlayer.yaw, 0, "YXZ");
+}
+function myLoop() {
+  myAnimationFrame = requestAnimationFrame(myLoop);
+  const delta = Math.min(myClock ? myClock.getDelta() : 0.016, 0.05);
+  if (myGameRunning) {
+    myUpdatePlayer(delta);
+    myUpdateEnemies(delta);
+    myUpdateShots(delta);
+    if (myDomainActive) {
+      myDomainTimer -= delta;
+      if (myDomainTimer <= 0) myEndDomain();
+    }
+  }
+  if (myPadGroup) myPadGroup.rotation.z = -0.08 + Math.sin(performance.now() * 0.002) * 0.012;
+  if (myRenderer) myRenderer.render(myScene, myCamera);
+}
+
+/* =========================================================
+   GAME FLOW / INPUT — based on template event handling
+   ========================================================= */
+function myStartGame() {
+  myElement("overlay").classList.add("hidden");
+  myGameRunning = true;
+  myHealth = 100;
+  myPlayer.x = 0; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
+  myCamera.position.set(0, 1.65, 5);
+  myCamera.rotation.set(0, 0, 0);
+  myUpdateHud();
+  myElement("game").requestPointerLock?.();
+}
+function myGameOverScreen() {
+  myGameRunning = false;
+  myElement("overlayTitle").textContent = "NEGINNY DOWN";
+  myElement("overlayText").textContent = "Targets disabled: " + myScore + ". Restart the test to try again.";
+  myElement("startButton").textContent = "RESTART";
+  myElement("overlay").classList.remove("hidden");
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+function myRestartGame() {
+  myGameRunning = false;
+  myHealth = 100; myScore = 0;
+  myPlayer.x = 0; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
+  myShots.forEach(shot => myScene.remove(shot.mesh));
+  myShots = [];
+  myEnemies.forEach((enemy, index) => {
+    const positions = [[-8,-8], [8,-9], [9,7], [-9,8], [2,-10]];
+    enemy.position.set(positions[index][0], 0, positions[index][1]);
+    enemy.userData.hp = index % 3 === 2 ? 4 : 3;
+    enemy.userData.active = true;
+    enemy.visible = true;
+  });
+  if (myDomainActive) myEndDomain();
+  mySetMode("pulse");
+  myUpdateHud();
+  myElement("overlayTitle").textContent = "NEG-INNY: TEST BUILD";
+  myElement("overlayText").textContent = "Enter the test hall. Find the targets. Try not to get surrounded.";
+  myElement("startButton").textContent = "ENTER THE HALL";
+  myElement("overlay").classList.remove("hidden");
+}
+function myHandleKeyDown(event) {
+  myKeys[event.code] = true;
+  if (["KeyW","KeyA","KeyS","KeyD","Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code)) event.preventDefault();
+  if (event.repeat) return;
+  if (event.code === "Digit1") mySetMode("pulse");
+  if (event.code === "Digit2") mySetMode("blast");
+  if (event.code === "Digit3") mySetMode("beam");
+  if (event.code === "Digit4") mySetMode("guard");
+  if (event.code === "KeyR") myRestartGame();
+
+  // Secret keyboard word. Not shown in the controls or mode selector.
+  const letter = event.key.toLowerCase();
+  if (/^[a-z]$/.test(letter)) {
+    mySecretSequence = (mySecretSequence + letter).slice(-6);
+    if (mySecretSequence === "domain") {
+      mySecretSequence = "";
+      myActivateDomain();
+    }
+  }
+}
+function myHandleKeyUp(event) { myKeys[event.code] = false; }
+function myHandleMouseMove(event) {
+  if (!myPointerLocked || !myGameRunning) return;
+  myPlayer.yaw -= event.movementX * 0.0022;
+  myPlayer.pitch = myClamp(myPlayer.pitch - event.movementY * 0.0018, -1.25, 1.25);
+}
+function myHandlePointerLock() {
+  myPointerLocked = document.pointerLockElement === myElement("game");
+  myElement("unlockButton").textContent = myPointerLocked ? "Mouse captured · Esc to release" : "Capture mouse";
+}
+function myHandleCanvasClick() {
+  if (!myGameRunning) return;
+  if (!myPointerLocked) {
+    myElement("game").requestPointerLock?.();
+    return;
+  }
+  myFirePad();
+}
+
+/* =========================================================
+   INITIALIZE
+   ========================================================= */
+document.addEventListener("keydown", myHandleKeyDown);
+document.addEventListener("keyup", myHandleKeyUp);
+document.addEventListener("mousemove", myHandleMouseMove);
+document.addEventListener("pointerlockchange", myHandlePointerLock);
+myElement("startButton").addEventListener("click", myStartGame);
+myElement("restartButton").addEventListener("click", myRestartGame);
+myElement("unlockButton").addEventListener("click", () => {
+  if (document.pointerLockElement) document.exitPointerLock();
+  else if (myGameRunning) myElement("game").requestPointerLock?.();
+});
+myElement("game").addEventListener("click", myHandleCanvasClick);
+document.querySelectorAll(".mode").forEach(button => button.addEventListener("click", () => mySetMode(button.dataset.mode)));
+myElement("game").addEventListener("contextmenu", event => event.preventDefault());
+myElement("game").addEventListener("mousedown", event => {
+  if (event.button === 0 && myPointerLocked) myFirePad();
+});
+myElement("game").addEventListener("touchstart", event => {
+  if (!myGameRunning || event.touches.length === 0) return;
+  const touch = event.touches[0];
+  myLookTouch = { x: touch.clientX, y: touch.clientY };
+}, { passive: true });
+myElement("game").addEventListener("touchmove", event => {
+  if (!myGameRunning || !myLookTouch || event.touches.length === 0) return;
+  const touch = event.touches[0];
+  const dx = touch.clientX - myLookTouch.x;
+  const dy = touch.clientY - myLookTouch.y;
+  myPlayer.yaw -= dx * 0.004;
+  myPlayer.pitch = myClamp(myPlayer.pitch - dy * 0.003, -1.2, 1.2);
+  myLookTouch = { x: touch.clientX, y: touch.clientY };
+}, { passive: true });
+myElement("game").addEventListener("touchend", () => { myLookTouch = null; }, { passive: true });
+myInitGame();
+</script>
+</body>
+</html>
