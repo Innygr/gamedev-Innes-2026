@@ -138,6 +138,8 @@ let myAnimationFrame = 0;
 let myPadGroup;
 let myNegInnyDisplay = null;
 let myNegInnyModel = null;
+let myNegInnyLight = null;
+let myNegInnyDisplayLight = null;
 
 /* =========================================================
    HELPER FUNCTIONS
@@ -190,6 +192,10 @@ function myInitGame() {
   myCamera = new THREE.PerspectiveCamera(74, 1, 0.08, 90);
   myCamera.position.set(myPlayer.x, 1.65, myPlayer.z);
   myCamera.rotation.order = "YXZ";
+  // NegInny's head is the player's light source in first-person view.
+  myNegInnyLight = new THREE.PointLight(0x72dcff, 3.2, 11, 2);
+  myNegInnyLight.position.set(0, 0, 0);
+  myCamera.add(myNegInnyLight);
 
   myRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   myRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
@@ -309,6 +315,10 @@ function myLoadNegInnyModel() {
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.18;
   display.add(ring);
+  // The menu model also emits light, so the floating head visibly lights its pedestal.
+  myNegInnyDisplayLight = new THREE.PointLight(0x72dcff, 3.8, 7, 2);
+  myNegInnyDisplayLight.position.set(0, 1.05, 0.08);
+  display.add(myNegInnyDisplayLight);
   myScene.add(display);
 
   const loader = new FBXLoader();
@@ -588,6 +598,8 @@ function myActivateDomain() {
   myDomainActive = true;
   myDomainTimer = 9;
   myScene.fog.color.set(0x210d36);
+  if (myNegInnyLight) myNegInnyLight.color.set(0xc58aff);
+  if (myNegInnyDisplayLight) myNegInnyDisplayLight.color.set(0xc58aff);
   myScene.fog.near = 2;
   myScene.fog.far = 25;
   myScene.background = new THREE.Color(0x10051e);
@@ -617,6 +629,8 @@ function myActivateDomain() {
 function myEndDomain() {
   myDomainActive = false;
   myScene.fog.color.set(0x070d18);
+  if (myNegInnyLight) myNegInnyLight.color.set(0x72dcff);
+  if (myNegInnyDisplayLight) myNegInnyDisplayLight.color.set(0x72dcff);
   myScene.fog.near = 9;
   myScene.fog.far = 32;
   myScene.background = new THREE.Color(0x070d18);
@@ -734,6 +748,10 @@ function myLoop() {
       if (myDomainTimer <= 0) myEndDomain();
     }
   }
+  // A slight pulse makes the emitted light feel alive without strobing.
+  const lightPulse = 1 + Math.sin(performance.now() * 0.0024) * 0.07;
+  if (myNegInnyLight) myNegInnyLight.intensity = (myDomainActive ? 4.1 : 3.2) * lightPulse;
+  if (myNegInnyDisplayLight) myNegInnyDisplayLight.intensity = (myDomainActive ? 4.6 : 3.8) * lightPulse;
   if (myPadGroup) myPadGroup.rotation.z = -0.08 + Math.sin(performance.now() * 0.002) * 0.012;
   if (myNegInnyDisplay && myNegInnyDisplay.visible) myNegInnyDisplay.rotation.y += delta * 0.42;
   if (myRenderer) myRenderer.render(myScene, myCamera);
