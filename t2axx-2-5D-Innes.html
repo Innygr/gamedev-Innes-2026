@@ -352,6 +352,7 @@ function myCreateEnemy(x, z, variant) {
   enemy.position.set(x, 0, z);
   enemy.userData = {
     active: true, hp: variant === 2 ? 4 : 3, speed: variant === 1 ? 1.05 : 0.78,
+    variant, verticalSpeed: variant === 2 ? 1.35 : 2.1,
     attackWait: Math.random() * 1.4, phase: Math.random() * 6.28, hitFlash: 0
   };
   myScene.add(enemy);
@@ -472,11 +473,18 @@ function myActivateDomain() {
   myScene.fog.near = 2;
   myScene.fog.far = 25;
   myScene.background = new THREE.Color(0x10051e);
-  myScene.children.forEach(object => {
-    if (object.isMesh && object.material && object.material.color && object !== myPadGroup) {
-      object.userData.domainOriginal = object.material.color.getHex();
-      object.material.color.set(0x54306f);
-    }
+  // Recolour every world mesh, including the child meshes inside 3D enemies.
+  // Keep each shared material's original colour only once so it restores cleanly.
+  myScene.traverse(object => {
+    if (!object.isMesh || (myPadGroup && myPadGroup.getObjectById(object.id))) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.forEach(material => {
+      if (!material || !material.color) return;
+      if (material.userData.domainOriginalColor === undefined) {
+        material.userData.domainOriginalColor = material.color.getHex();
+      }
+      material.color.set(0x75419a);
+    });
   });
   myEnemies.forEach(enemy => {
     if (enemy.userData.active) {
@@ -494,11 +502,19 @@ function myEndDomain() {
   myScene.fog.near = 9;
   myScene.fog.far = 32;
   myScene.background = new THREE.Color(0x070d18);
-  myScene.children.forEach(object => {
-    if (object.isMesh && object.material && object.material.color && object.userData.domainOriginal !== undefined) {
-      object.material.color.set(object.userData.domainOriginal);
-      delete object.userData.domainOriginal;
-    }
+  // Restore all affected materials, including those used by nested enemy meshes.
+  const restoredMaterials = new Set();
+  myScene.traverse(object => {
+    if (!object.isMesh) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.forEach(material => {
+      if (!material || restoredMaterials.has(material)) return;
+      restoredMaterials.add(material);
+      if (material.userData.domainOriginalColor !== undefined) {
+        material.color.set(material.userData.domainOriginalColor);
+        delete material.userData.domainOriginalColor;
+      }
+    });
   });
   myShowToast("DOMAIN COLLAPSED");
 }
@@ -513,8 +529,20 @@ function myUpdateEnemies(delta) {
     const dz = myPlayer.z - enemy.position.z;
     const distance = Math.hypot(dx, dz);
     enemy.userData.phase += delta * 4;
-    enemy.position.y = Math.sin(enemy.userData.phase) * 0.045;
     enemy.rotation.y = Math.atan2(dx, dz);
+
+    // Enemies navigate in 3D: ground types hop toward the player while the
+    // airborne variant actively tracks a changing height as well as X/Z.
+    const hoverTarget = enemy.userData.variant === 2
+      ? 0.95 + Math.sin(enemy.userData.phase * 0.65) * 0.48
+      : 0.12 + Math.abs(Math.sin(enemy.userData.phase)) * 0.28;
+    const verticalStep = myClamp(
+      hoverTarget - enemy.position.y,
+      -enemy.userData.verticalSpeed * delta,
+      enemy.userData.verticalSpeed * delta
+    );
+    enemy.position.y += verticalStep;
+
     if (distance > 1.35) {
       const speed = enemy.userData.speed * (myDomainActive ? 0.55 : 1);
       const stepX = (dx / Math.max(distance, 0.001)) * speed * delta;
