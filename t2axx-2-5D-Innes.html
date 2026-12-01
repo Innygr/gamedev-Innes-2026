@@ -85,6 +85,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="panel">
   <h2>CONTROLS</h2>
   <p><span class="key">W A S D</span> Move · <span class="key">Mouse</span> Look · <span class="key">Click</span> Use control pad · <span class="key">1–4</span> Change mode · <span class="key">Shift</span> Sprint · <span class="key">R</span> Restart</p>
+  <p class="muted">GUARD mode: click to raise a temporary defensive field. It lasts 2.4 seconds and recharges over 6 seconds.</p>
   <p class="muted">Mobile/touch: use the on-screen movement pad and look area after entering the hall.</p>
   <div class="controls">
     <button id="restartButton" class="secondary">Restart test</button>
@@ -124,6 +125,9 @@ let myLastShot = 0;
 let myLastDamage = 0;
 let myDomainActive = false;
 let myDomainTimer = 0;
+let myGuardTimer = 0;
+let myGuardCooldown = 0;
+let myGuardVisual;
 let mySecretSequence = "";
 let myToastTimer = null;
 let myTouchMove = { x: 0, z: 0 };
@@ -198,6 +202,7 @@ function myInitGame() {
 
   myBuildArena();
   myBuildControlPad();
+  myBuildGuardVisual();
   mySpawnEnemies();
   myClock = new THREE.Clock();
   myResize();
@@ -359,6 +364,19 @@ function myCreateEnemy(x, z, variant) {
   myEnemies.push(enemy);
   return enemy;
 }
+function myBuildGuardVisual() {
+  // Camera-mounted ring gives Guard mode a visible first-person field effect.
+  const geometry = new THREE.TorusGeometry(0.92, 0.035, 8, 48);
+  const material = new THREE.MeshBasicMaterial({
+    color: 0x65f4ff, transparent: true, opacity: 0.82,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  myGuardVisual = new THREE.Mesh(geometry, material);
+  myGuardVisual.position.set(0, 0, -1.05);
+  myGuardVisual.rotation.z = Math.PI / 2;
+  myGuardVisual.visible = false;
+  myCamera.add(myGuardVisual);
+}
 function mySpawnEnemies() {
   const positions = [[-8,-8], [8,-9], [9,7], [-9,8], [2,-10]];
   positions.forEach((position, index) => myCreateEnemy(position[0], position[1], index % 3));
@@ -418,8 +436,17 @@ function myCreateShot(direction, mode) {
   });
 }
 function myFirePad() {
-  if (!myGameRunning || myMode === "guard") {
-    if (myMode === "guard" && myGameRunning) myShowToast("GUARD MODE · defensive field ready");
+  if (!myGameRunning) return;
+  if (myMode === "guard") {
+    if (myGuardTimer > 0) return;
+    if (myGuardCooldown > 0) {
+      myShowToast("GUARD RECHARGING · " + myGuardCooldown.toFixed(1) + "s");
+      return;
+    }
+    myGuardTimer = 2.4;
+    myGuardCooldown = 6;
+    if (myGuardVisual) myGuardVisual.visible = true;
+    myShowToast("GUARD FIELD ACTIVE");
     return;
   }
   const now = performance.now();
@@ -441,7 +468,7 @@ function myDamageEnemy(enemy, damage, blastRadius) {
   if (blastRadius) {
     myEnemies.forEach(other => {
       if (other !== enemy && other.userData.active &&
-          myDistance2D(enemy.position.x, enemy.position.z, other.position.x, other.position.z) < blastRadius) {
+          enemy.position.distanceTo(other.position) < blastRadius) {
         other.userData.hp -= 2;
         if (other.userData.hp <= 0) myDefeatEnemy(other);
       }
@@ -549,7 +576,7 @@ function myUpdateEnemies(delta) {
       const stepZ = (dz / Math.max(distance, 0.001)) * speed * delta;
       if (!myIsBlocked(enemy.position.x + stepX, enemy.position.z, 0.42)) enemy.position.x += stepX;
       if (!myIsBlocked(enemy.position.x, enemy.position.z + stepZ, 0.42)) enemy.position.z += stepZ;
-    } else if (performance.now() - myLastDamage > 700) {
+    } else if (performance.now() - myLastDamage > 700 && myGuardTimer <= 0) {
       myHealth = Math.max(0, myHealth - (myDomainActive ? 3 : 7));
       myLastDamage = performance.now();
       myUpdateHud();
@@ -601,6 +628,15 @@ function myLoop() {
     myUpdatePlayer(delta);
     myUpdateEnemies(delta);
     myUpdateShots(delta);
+    if (myGuardTimer > 0) {
+      myGuardTimer = Math.max(0, myGuardTimer - delta);
+      if (myGuardTimer === 0) {
+        if (myGuardVisual) myGuardVisual.visible = false;
+        myShowToast("GUARD FIELD DOWN");
+      }
+    }
+    myGuardCooldown = Math.max(0, myGuardCooldown - delta);
+    if (myGuardVisual && myGuardVisual.visible) myGuardVisual.rotation.x += delta * 0.7;
     if (myDomainActive) {
       myDomainTimer -= delta;
       if (myDomainTimer <= 0) myEndDomain();
@@ -616,6 +652,8 @@ function myLoop() {
 function myStartGame() {
   myElement("overlay").classList.add("hidden");
   myGameRunning = true;
+  myGuardTimer = 0;
+  if (myGuardVisual) myGuardVisual.visible = false;
   myHealth = 100;
   myPlayer.x = 2; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
   myCamera.position.set(2, 1.65, 5);
@@ -634,6 +672,8 @@ function myGameOverScreen() {
 function myRestartGame() {
   myGameRunning = false;
   myHealth = 100; myScore = 0;
+  myGuardTimer = 0; myGuardCooldown = 0;
+  if (myGuardVisual) myGuardVisual.visible = false;
   myPlayer.x = 2; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
   myShots.forEach(shot => myScene.remove(shot.mesh));
   myShots = [];
