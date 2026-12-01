@@ -589,8 +589,8 @@ function myStartGame() {
   myElement("overlay").classList.add("hidden");
   myGameRunning = true;
   myHealth = 100;
-  myPlayer.x = 0; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
-  myCamera.position.set(0, 1.65, 5);
+  myPlayer.x = 2; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
+  myCamera.position.set(2, 1.65, 5);
   myCamera.rotation.set(0, 0, 0);
   myUpdateHud();
   myElement("game").requestPointerLock?.();
@@ -606,7 +606,7 @@ function myGameOverScreen() {
 function myRestartGame() {
   myGameRunning = false;
   myHealth = 100; myScore = 0;
-  myPlayer.x = 0; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
+  myPlayer.x = 2; myPlayer.z = 5; myPlayer.yaw = 0; myPlayer.pitch = 0;
   myShots.forEach(shot => myScene.remove(shot.mesh));
   myShots = [];
   myEnemies.forEach((enemy, index) => {
@@ -655,12 +655,8 @@ function myHandlePointerLock() {
   myElement("unlockButton").textContent = myPointerLocked ? "Mouse captured · Esc to release" : "Capture mouse";
 }
 function myHandleCanvasClick() {
-  if (!myGameRunning) return;
-  if (!myPointerLocked) {
-    myElement("game").requestPointerLock?.();
-    return;
-  }
-  myFirePad();
+  if (!myGameRunning || myPointerLocked) return;
+  myElement("game").requestPointerLock?.();
 }
 
 /* =========================================================
