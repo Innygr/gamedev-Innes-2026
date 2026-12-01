@@ -232,7 +232,7 @@ function myMakeWall(x, y, z, width, height, color, rotationY) {
   wall.rotation.y = rotationY || 0;
   wall.receiveShadow = true;
   myScene.add(wall);
-  myWalls.push({ x, z, width, height, rotationY: rotationY || 0 });
+  myWalls.push({ x, y, z, width, height, rotationY: rotationY || 0 });
   return wall;
 }
 function myBuildArena() {
@@ -414,6 +414,36 @@ function myMovePlayer(dx, dz) {
   if (!myIsBlocked(myPlayer.x, nextZ)) myPlayer.z = nextZ;
 }
 
+// Test the projectile's frame-to-frame segment against the flat wall panels.
+// Transforming into each panel's local space handles both wall orientations.
+function myShotHitsWall(from, to, radius) {
+  for (const wall of myWalls) {
+    const cos = Math.cos(wall.rotationY);
+    const sin = Math.sin(wall.rotationY);
+    const toLocal = point => {
+      const dx = point.x - wall.x;
+      const dz = point.z - wall.z;
+      return {
+        x: dx * cos - dz * sin,
+        y: point.y - wall.y,
+        z: dx * sin + dz * cos
+      };
+    };
+    const start = toLocal(from);
+    const end = toLocal(to);
+    const crosses = (start.z <= radius && end.z >= -radius) ||
+                    (start.z >= -radius && end.z <= radius);
+    if (!crosses) continue;
+    const denominator = start.z - end.z;
+    const t = Math.abs(denominator) < 0.00001 ? 0 : myClamp(start.z / denominator, 0, 1);
+    const hitX = start.x + (end.x - start.x) * t;
+    const hitY = start.y + (end.y - start.y) * t;
+    if (Math.abs(hitX) <= wall.width / 2 + radius &&
+        Math.abs(hitY) <= wall.height / 2 + radius) return true;
+  }
+  return false;
+}
+
 /* =========================================================
    CONTROL PAD MODES / PROJECTILE LOGIC
    ========================================================= */
@@ -588,8 +618,9 @@ function myUpdateShots(delta) {
   for (let i = myShots.length - 1; i >= 0; i--) {
     const shot = myShots[i];
     shot.life -= delta;
+    const previousPosition = shot.mesh.position.clone();
     shot.mesh.position.addScaledVector(shot.direction, shot.speed * delta);
-    let hit = false;
+    let hit = myShotHitsWall(previousPosition, shot.mesh.position, shot.radius);
     for (const enemy of myEnemies) {
       if (!enemy.userData.active) continue;
       const target = enemy.position.clone();
