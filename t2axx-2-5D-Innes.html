@@ -103,8 +103,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </ul>
 </div>
 </div>
-<script src="three.min.js"></script>
-<script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import { FBXLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/FBXLoader.js";
 "use strict";
 
 /* =========================================================
@@ -135,6 +136,8 @@ let myLookTouch = null;
 let myPointerLocked = false;
 let myAnimationFrame = 0;
 let myPadGroup;
+let myNegInnyDisplay = null;
+let myNegInnyModel = null;
 
 /* =========================================================
    HELPER FUNCTIONS
@@ -201,6 +204,7 @@ function myInitGame() {
   myScene.add(mainLight);
 
   myBuildArena();
+  myLoadNegInnyModel();
   myBuildControlPad();
   myBuildGuardVisual();
   mySpawnEnemies();
@@ -279,6 +283,63 @@ function myBuildArena() {
     strip.position.set(0, 0.025, z);
     myScene.add(strip);
   }
+}
+
+
+/* =========================================================
+   NEGINNY — load the repository's actual FBX character model
+   ========================================================= */
+function myLoadNegInnyModel() {
+  const display = new THREE.Group();
+  display.position.set(2, 0, -1.4);
+  display.visible = true;
+  myNegInnyDisplay = display;
+
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.78, 0.92, 0.16, 32),
+    new THREE.MeshStandardMaterial({ color: 0x142b3a, metalness: 0.72, roughness: 0.28, emissive: 0x06202b })
+  );
+  base.position.y = 0.08;
+  base.receiveShadow = true;
+  display.add(base);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.72, 0.025, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0x54eaff })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.18;
+  display.add(ring);
+  myScene.add(display);
+
+  const loader = new FBXLoader();
+  loader.load("Lua/NegInny.fbx", model => {
+    model.name = "NegInny_Player_Model";
+    model.traverse(child => {
+      if (!child.isMesh) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      if (child.material) {
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach(material => {
+          material.side = THREE.DoubleSide;
+          if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+        });
+      }
+    });
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const height = Math.max(size.y, 0.001);
+    model.scale.setScalar(1.72 / height);
+    const scaledBounds = new THREE.Box3().setFromObject(model);
+    const center = scaledBounds.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -scaledBounds.min.y + 0.18, -center.z);
+    model.rotation.y = Math.PI;
+    display.add(model);
+    myNegInnyModel = model;
+  }, undefined, error => {
+    console.error("Could not load Lua/NegInny.fbx:", error);
+    myShowToast("NEGINNY MODEL FAILED TO LOAD");
+  });
 }
 
 /* =========================================================
@@ -674,6 +735,7 @@ function myLoop() {
     }
   }
   if (myPadGroup) myPadGroup.rotation.z = -0.08 + Math.sin(performance.now() * 0.002) * 0.012;
+  if (myNegInnyDisplay && myNegInnyDisplay.visible) myNegInnyDisplay.rotation.y += delta * 0.42;
   if (myRenderer) myRenderer.render(myScene, myCamera);
 }
 
@@ -682,6 +744,7 @@ function myLoop() {
    ========================================================= */
 function myStartGame() {
   myElement("overlay").classList.add("hidden");
+  if (myNegInnyDisplay) myNegInnyDisplay.visible = false;
   myGameRunning = true;
   myGuardTimer = 0;
   if (myGuardVisual) myGuardVisual.visible = false;
@@ -694,6 +757,7 @@ function myStartGame() {
 }
 function myGameOverScreen() {
   myGameRunning = false;
+  if (myNegInnyDisplay) myNegInnyDisplay.visible = true;
   myElement("overlayTitle").textContent = "NEGINNY DOWN";
   myElement("overlayText").textContent = "Targets disabled: " + myScore + ". Restart the test to try again.";
   myElement("startButton").textContent = "RESTART";
@@ -702,6 +766,7 @@ function myGameOverScreen() {
 }
 function myRestartGame() {
   myGameRunning = false;
+  if (myNegInnyDisplay) myNegInnyDisplay.visible = true;
   myHealth = 100; myScore = 0;
   myGuardTimer = 0; myGuardCooldown = 0;
   if (myGuardVisual) myGuardVisual.visible = false;
