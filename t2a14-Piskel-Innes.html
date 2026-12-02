@@ -18,6 +18,10 @@
     #artInfo { min-height:1.5em; color:#a7bad0; }
     .steps { padding-left:1.4rem; }
     .steps li { margin:.45rem 0; }
+    .animation-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; }
+    .animation-card { padding:1rem; border:1px solid #29415d; border-radius:12px; background:rgba(9,19,33,.65); }
+    .animation-card h4 { margin-top:0; }
+    .animation-card img { display:block; width:100%; max-height:280px; object-fit:contain; image-rendering:pixelated; }
   </style>
 </head>
 <body class="t2-page">
@@ -53,13 +57,33 @@
       <p id="artInfo" role="status" aria-live="polite">No artwork selected yet.</p>
     </section>
 
-    <section class="piskel-card" aria-labelledby="omega-heading">
-      <h3 id="omega-heading">Omega — Smear &amp; Impact Animation</h3>
-      <p class="muted">Hand-drawn animation featuring three smear frames and an impact frame.</p>
-      <div class="preview-stage">
-        <img src="Assets/OmegaPiskel.gif" alt="Omega pixel-art animation with hand-drawn smear and impact frames" style="display:block;max-width:100%;max-height:520px;object-fit:contain;image-rendering:pixelated">
+    <section class="piskel-card" aria-labelledby="gallery-heading">
+      <h3 id="gallery-heading">My Piskel Animations</h3>
+      <p class="muted">All three animations made for the Piskel assignment.</p>
+      <div class="animation-grid">
+        <article class="animation-card">
+          <h4>Basic</h4>
+          <div class="preview-stage">
+            <img src="Assets/BasicPiskel.gif" alt="Basic Piskel pixel-art animation">
+          </div>
+          <p class="muted"><a href="Assets/BasicPiskel.gif" target="_blank" rel="noopener">Open the original GIF ↗</a></p>
+        </article>
+        <article class="animation-card">
+          <h4>Medium</h4>
+          <div class="preview-stage">
+            <img src="Assets/MediumPiskel.gif" alt="Medium Piskel pixel-art animation">
+          </div>
+          <p class="muted"><a href="Assets/MediumPiskel.gif" target="_blank" rel="noopener">Open the original GIF ↗</a></p>
+        </article>
+        <article class="animation-card">
+          <h4>Omega — Smear &amp; Impact</h4>
+          <p class="muted">Includes three hand-drawn smear frames and an impact frame.</p>
+          <div class="preview-stage">
+            <img src="Assets/OmegaPiskel.gif" alt="Omega pixel-art animation with hand-drawn smear and impact frames">
+          </div>
+          <p class="muted"><a href="Assets/OmegaPiskel.gif" target="_blank" rel="noopener">Open the original GIF ↗</a></p>
+        </article>
       </div>
-      <p class="muted"><a href="Assets/OmegaPiskel.gif" target="_blank" rel="noopener">Open the original GIF ↗</a></p>
     </section>
 
     <section class="piskel-card">
