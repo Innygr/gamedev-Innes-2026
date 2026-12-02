@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>t2a14 // Piskel by Innes</title>
+  <link rel="stylesheet" href="t2-theme.css">
+  <style>
+    .piskel-wrap { max-width: 960px; margin: 0 auto; }
+    .piskel-card { padding: 1.2rem; margin: 1rem 0; border: 1px solid #29415d; border-radius: 14px; background: rgba(17,28,46,.88); }
+    .piskel-actions { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+    .preview-stage { min-height: 280px; display:grid; place-items:center; padding:1rem; border:1px dashed #45617d; border-radius:12px; background-color:#091321; background-image:linear-gradient(45deg,#132238 25%,transparent 25%),linear-gradient(-45deg,#132238 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#132238 75%),linear-gradient(-45deg,transparent 75%,#132238 75%); background-size:24px 24px; background-position:0 0,0 12px,12px -12px,-12px 0; overflow:hidden; }
+    #artPreview { display:none; max-width:100%; max-height:520px; object-fit:contain; image-rendering:pixelated; }
+    #emptyPreview { color:#a7bad0; text-align:center; }
+    .muted { color:#a7bad0; }
+    .file-label { display:inline-block; padding:.65rem 1rem; border:1px solid #53f4ff; border-radius:9px; color:#06111c; background:#53f4ff; font-weight:700; cursor:pointer; }
+    .file-label input { position:absolute; width:1px; height:1px; opacity:0; }
+    #artInfo { min-height:1.5em; color:#a7bad0; }
+    .steps { padding-left:1.4rem; }
+    .steps li { margin:.45rem 0; }
+  </style>
+</head>
+<body class="t2-page">
+  <main class="piskel-wrap">
+    <p class="t2-css-source"><a href="t2-theme.css" target="_blank" rel="noopener">View T2 CSS source code</a></p>
+    <p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2a14-Piskel-Innes.html" target="_blank" rel="noopener noreferrer">View This Page's HTML Source</a></p>
+
+    <h2>t2a14 // Piskel by Innes</h2>
+    <p>Create pixel art with <strong>Piskel</strong>, then bring the exported artwork here to show it off.</p>
+
+    <section class="piskel-card">
+      <h3>Open Piskel</h3>
+      <p>Use the Piskel editor to create a sprite or animation. When you're finished, export your work as a PNG or GIF.</p>
+      <div class="piskel-actions">
+        <a class="piskel-button" href="https://www.piskelapp.com/" target="_blank" rel="noopener noreferrer">Open Piskel Editor ↗</a>
+        <a href="https://www.piskelapp.com/p/create/sprite" target="_blank" rel="noopener noreferrer">Create a sprite ↗</a>
+      </div>
+    </section>
+
+    <section class="piskel-card" aria-labelledby="art-heading">
+      <h3 id="art-heading">My Piskel Artwork</h3>
+      <p class="muted">Choose the PNG or GIF you exported from Piskel. The preview is local to this browser; selecting a file here does not upload it to the website.</p>
+      <div class="piskel-actions">
+        <label class="file-label" for="artFile">Choose artwork
+          <input id="artFile" type="file" accept="image/png,image/gif,image/webp">
+        </label>
+        <button class="secondary" id="clearArt" type="button">Clear preview</button>
+      </div>
+      <div class="preview-stage" style="margin-top:1rem">
+        <img id="artPreview" alt="Preview of the selected Piskel artwork">
+        <p id="emptyPreview">Your exported pixel art will appear here.</p>
+      </div>
+      <p id="artInfo" role="status" aria-live="polite">No artwork selected yet.</p>
+    </section>
+
+    <section class="piskel-card">
+      <h3>How to add the finished artwork to this page</h3>
+      <ol class="steps">
+        <li>Export your sprite or animation from Piskel as a PNG or GIF.</li>
+        <li>Put the exported file in this repository's <code>Assets/</code> folder.</li>
+        <li>Update this page to use the asset path so everyone can see it.</li>
+      </ol>
+      <p class="muted">The file picker above is just a preview tool. The artwork needs to be added to the repository before it becomes part of the published page.</p>
+    </section>
+
+    <section id="assignment-feedback" aria-labelledby="feedback-heading" class="piskel-card">
+      <h3 id="feedback-heading">Assignment Feedback</h3>
+      <p>Found an issue, have a suggestion, or want to share feedback about this assignment? Send it here.</p>
+      <form id="assignmentFeedbackForm">
+        <label for="feedbackRating">Feedback type</label><br>
+        <select id="feedbackRating" name="rating">
+          <option value="Suggestion">Suggestion</option>
+          <option value="Issue">Report an issue</option>
+          <option value="Question">Question</option>
+          <option value="Other">Other feedback</option>
+        </select><br><br>
+        <label for="feedbackMessage">Your feedback</label><br>
+        <textarea id="feedbackMessage" name="message" required maxlength="2000" rows="5" style="width:100%" placeholder="Write your feedback here…"></textarea><br>
+        <button type="submit">Send Feedback</button>
+        <p id="feedbackStatus" role="status" aria-live="polite"></p>
+      </form>
+      <small class="muted">Please don't include passwords or other sensitive personal information.</small>
+    </section>
+  </main>
+
+  <script>
+    const artFile = document.getElementById("artFile");
+    const artPreview = document.getElementById("artPreview");
+    const emptyPreview = document.getElementById("emptyPreview");
+    const artInfo = document.getElementById("artInfo");
+    let currentPreviewUrl = null;
+
+    artFile.addEventListener("change", () => {
+      const file = artFile.files && artFile.files[0];
+      if (!file) return;
+      if (!["image/png", "image/gif", "image/webp"].includes(file.type)) {
+        artInfo.textContent = "Please choose a PNG, GIF, or WebP image.";
+        artFile.value = "";
+        return;
+      }
+      if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+      currentPreviewUrl = URL.createObjectURL(file);
+      artPreview.src = currentPreviewUrl;
+      artPreview.style.display = "block";
+      emptyPreview.style.display = "none";
+      artPreview.onload = () => {
+        artInfo.textContent = file.name + " — " + artPreview.naturalWidth + " × " + artPreview.naturalHeight + " pixels";
+      };
+    });
+
+    document.getElementById("clearArt").addEventListener("click", () => {
+      if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+      currentPreviewUrl = null;
+      artPreview.removeAttribute("src");
+      artPreview.style.display = "none";
+      emptyPreview.style.display = "block";
+      artFile.value = "";
+      artInfo.textContent = "No artwork selected yet.";
+    });
+
+    (() => {
+      const form = document.getElementById("assignmentFeedbackForm");
+      const status = document.getElementById("feedbackStatus");
+      const button = form.querySelector('button[type="submit"]');
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = document.getElementById("feedbackMessage").value.trim();
+        if (!message) return;
+        button.disabled = true;
+        status.textContent = "Sending feedback…";
+        try {
+          const response = await fetch("https://gamedev-class-checklist.innygrant.workers.dev/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              page: location.pathname.split("/").pop(),
+              rating: document.getElementById("feedbackRating").value,
+              message
+            })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Feedback could not be sent.");
+          form.reset();
+          status.textContent = "Feedback sent successfully. Thank you!";
+        } catch (error) {
+          status.textContent = error.message || "Could not send feedback. Please try again later.";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
