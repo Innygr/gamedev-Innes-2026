@@ -1057,7 +1057,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            width: min(720px, 100%);
+            width: min(960px, 100%);
             max-height: 94vh;
             overflow-y: auto;
             padding: clamp(14px, 2.5vw, 24px);
@@ -1092,7 +1092,8 @@
         }
         #upgradeNotice .upgradeImageWrap {
             position: relative;
-            display: inline-block;
+            display: block;
+            width: 100%;
             max-width: 100%;
             margin-bottom: 14px;
             line-height: 0;
@@ -1100,9 +1101,10 @@
         #upgradeNotice img {
             display: block;
             image-rendering: auto;
-            width: auto;
+            width: 100%;
+            height: auto;
             max-width: 100%;
-            max-height: 72vh;
+            max-height: 82vh;
             object-fit: contain;
             margin: 0 auto;
             border: 0;
