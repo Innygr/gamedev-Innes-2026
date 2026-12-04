@@ -3323,16 +3323,26 @@
 document.addEventListener('DOMContentLoaded', function () {
     const notice = document.getElementById('upgradeNotice');
     const closeButton = document.getElementById('closeUpgradeNotice');
+    const noticeAudio = new Audio('a90-safe.mp3');
     let lastFocusedElement = null;
 
     function openUpgradeNotice() {
         lastFocusedElement = document.activeElement;
         notice.classList.add('isOpen');
         closeButton.focus();
+
+        // The link click is a user gesture, so browsers should allow playback.
+        noticeAudio.pause();
+        noticeAudio.currentTime = 0;
+        noticeAudio.play().catch(function (error) {
+            console.warn('Could not play the upgrade notice audio:', error);
+        });
     }
 
     function closeUpgradeNotice() {
         notice.classList.remove('isOpen');
+        noticeAudio.pause();
+        noticeAudio.currentTime = 0;
         if (lastFocusedElement) lastFocusedElement.focus();
     }
 
