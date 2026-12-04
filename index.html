@@ -1107,25 +1107,58 @@
             border: 0;
             border-radius: 0;
         }
+        /* Countdown sits inside the red TIME field printed on the image. */
         #upgradeEstimate {
             position: absolute;
-            right: 4.2%;
-            bottom: 5.5%;
-            max-width: 48%;
-            padding: 5px 8px;
-            color: #fff;
-            background: rgba(0, 0, 0, 0.78);
-            border: 1px solid rgba(255, 255, 255, 0.55);
-            border-radius: 4px;
-            box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
-            font: 700 clamp(9px, 1.8vw, 13px)/1.25 Arial, sans-serif;
-            letter-spacing: 0.02em;
-            text-align: right;
-            white-space: nowrap;
-            text-shadow: 0 1px 3px #000;
+            left: 39%;
+            right: 3%;
+            bottom: 11.5%;
+            height: 17%;
             display: none;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #270000;
+            background: transparent;
+            border: 0;
+            padding: 0 4px;
+            font: 800 clamp(8px, 1.8vw, 13px)/1 Arial, sans-serif;
+            letter-spacing: 0;
+            text-align: center;
+            white-space: nowrap;
+            text-shadow: 0 1px 1px rgba(255, 80, 80, 0.45);
+            pointer-events: none;
         }
-        #upgradeEstimate.isVisible { display: block; }
+        #upgradeEstimate.isVisible { display: flex; }
+
+        /* Invisible hitbox aligned with the printed "I Understand" button. */
+        #upgradeNotice .noticeUnderstand {
+            position: absolute;
+            left: 2%;
+            bottom: 11.5%;
+            width: 32%;
+            height: 17%;
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            opacity: 0;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            cursor: pointer;
+            z-index: 2;
+        }
+        #upgradeNotice .noticeUnderstand:hover,
+        #upgradeNotice .noticeUnderstand:focus-visible,
+        #upgradeNotice .noticeUnderstand:active {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.08);
+            outline: 2px solid rgba(255, 255, 255, 0.8);
+            outline-offset: -3px;
+            box-shadow: none;
+            transform: none;
+        }
         #upgradeNotice button {
             min-width: 180px;
             margin: 0 auto;
@@ -3491,8 +3524,8 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="upgradeImageWrap">
             <img src="SpecialRansom.png" alt="Upgrade notice">
             <div id="upgradeEstimate" aria-live="off"></div>
+            <button type="button" class="noticeUnderstand" id="closeUpgradeNotice" aria-label="I understand"></button>
         </div>
-        <button type="button" id="closeUpgradeNotice">Continue</button>
     </div>
 </div>
 
