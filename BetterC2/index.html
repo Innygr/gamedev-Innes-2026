@@ -207,17 +207,21 @@
 
 
     <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    (function () {
         const notice = document.getElementById('upgradeNotice');
         const closeButton = document.getElementById('closeUpgradeNotice');
+
+        if (!notice || !closeButton) {
+            console.error('Assignment upgrade notice elements were not found.');
+            return;
+        }
 
         function closeUpgradeNotice() {
             notice.classList.remove('isOpen');
         }
 
-        // Assignment 31B is currently marked as being upgraded.
+        // Open immediately: this script is placed directly after the notice markup.
         notice.classList.add('isOpen');
-        closeButton.focus();
 
         closeButton.addEventListener('click', closeUpgradeNotice);
         notice.addEventListener('click', function (event) {
@@ -228,7 +232,7 @@
                 closeUpgradeNotice();
             }
         });
-    });
+    })();
     </script>
 
 </body> 
