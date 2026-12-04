@@ -1090,16 +1090,42 @@
             border-radius: 8px;
             pointer-events: none;
         }
+        #upgradeNotice .upgradeImageWrap {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+            margin-bottom: 14px;
+            line-height: 0;
+        }
         #upgradeNotice img {
             display: block;
             width: auto;
             max-width: 100%;
             max-height: 72vh;
             object-fit: contain;
-            margin: 0 auto 14px;
+            margin: 0 auto;
             border: 0;
             border-radius: 0;
         }
+        #upgradeEstimate {
+            position: absolute;
+            right: 4.2%;
+            bottom: 5.5%;
+            max-width: 48%;
+            padding: 5px 8px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 4px;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
+            font: 700 clamp(9px, 1.8vw, 13px)/1.25 Arial, sans-serif;
+            letter-spacing: 0.02em;
+            text-align: right;
+            white-space: nowrap;
+            text-shadow: 0 1px 3px #000;
+            display: none;
+        }
+        #upgradeEstimate.isVisible { display: block; }
         #upgradeNotice button {
             min-width: 180px;
             margin: 0 auto;
@@ -1672,6 +1698,7 @@
                     <a
                         href="BetterC2"
                         class="needs-upgrade"
+                        data-estimate=""
                     >
                         t2a15 // 31B - Construct 2 by Innes (Not working fully, not yet ready)
                     </a>
@@ -3358,11 +3385,63 @@
 document.addEventListener('DOMContentLoaded', function () {
     const notice = document.getElementById('upgradeNotice');
     const closeButton = document.getElementById('closeUpgradeNotice');
+    const estimateDisplay = document.getElementById('upgradeEstimate');
     const noticeAudio = new Audio('a90-safe.mp3');
     let lastFocusedElement = null;
+    let estimateInterval = null;
 
-    function openUpgradeNotice() {
+    function showEstimate(value) {
+        if (estimateInterval) {
+            clearInterval(estimateInterval);
+            estimateInterval = null;
+        }
+
+        estimateDisplay.classList.remove('isVisible');
+        estimateDisplay.textContent = '';
+
+        if (!value) return;
+
+        const targetTime = new Date(value).getTime();
+        if (!Number.isFinite(targetTime)) {
+            console.warn('Invalid data-estimate value:', value);
+            return;
+        }
+
+        function updateCountdown() {
+            const remaining = targetTime - Date.now();
+
+            if (remaining <= 0) {
+                estimateDisplay.textContent = 'READY';
+                estimateDisplay.classList.add('isVisible');
+                clearInterval(estimateInterval);
+                estimateInterval = null;
+                return;
+            }
+
+            const totalSeconds = Math.floor(remaining / 1000);
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            estimateDisplay.textContent =
+                'ETA: ' + days + 'd ' +
+                String(hours).padStart(2, '0') + 'h ' +
+                String(minutes).padStart(2, '0') + 'm ' +
+                String(seconds).padStart(2, '0') + 's';
+
+            estimateDisplay.classList.add('isVisible');
+        }
+
+        updateCountdown();
+        if (targetTime > Date.now()) {
+            estimateInterval = setInterval(updateCountdown, 1000);
+        }
+    }
+
+    function openUpgradeNotice(estimate) {
         lastFocusedElement = document.activeElement;
+        showEstimate(estimate);
         notice.classList.add('isOpen');
         closeButton.focus();
 
@@ -3378,13 +3457,17 @@ document.addEventListener('DOMContentLoaded', function () {
         notice.classList.remove('isOpen');
         noticeAudio.pause();
         noticeAudio.currentTime = 0;
+        if (estimateInterval) {
+            clearInterval(estimateInterval);
+            estimateInterval = null;
+        }
         if (lastFocusedElement) lastFocusedElement.focus();
     }
 
     document.querySelectorAll('a.needs-upgrade:not([href="t1a07-decision-Innes.html"])').forEach(function (link) {
         link.addEventListener('click', function (event) {
             event.preventDefault();
-            openUpgradeNotice();
+            openUpgradeNotice(link.dataset.estimate);
         });
     });
 
@@ -3405,7 +3488,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <div id="upgradeNotice" role="dialog" aria-modal="true" aria-label="Upgrade notice">
     <div class="upgradeDialog">
-        <img src="SpecialRansom.png" alt="Upgrade notice">
+        <div class="upgradeImageWrap">
+            <img src="SpecialRansom.png" alt="Upgrade notice">
+            <div id="upgradeEstimate" aria-live="off"></div>
+        </div>
         <button type="button" id="closeUpgradeNotice">Continue</button>
     </div>
 </div>
