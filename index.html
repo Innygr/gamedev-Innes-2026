@@ -1107,35 +1107,11 @@
             border: 0;
             border-radius: 0;
         }
-        /* Countdown sits inside the red TIME field printed on the image. */
-        #upgradeEstimate {
-            position: absolute;
-            left: 39%;
-            right: 3%;
-            bottom: 11.5%;
-            height: 17%;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            color: #270000;
-            background: transparent;
-            border: 0;
-            padding: 0 4px;
-            font: 800 clamp(8px, 1.8vw, 13px)/1 Arial, sans-serif;
-            letter-spacing: 0;
-            text-align: center;
-            white-space: nowrap;
-            text-shadow: 0 1px 1px rgba(255, 80, 80, 0.45);
-            pointer-events: none;
-        }
-        #upgradeEstimate.isVisible { display: flex; }
-
         /* Invisible hitbox aligned with the printed "I Understand" button. */
         #upgradeNotice .noticeUnderstand {
             position: absolute;
             left: 2%;
-            bottom: 11.5%;
+            bottom: 5%;
             width: 32%;
             height: 17%;
             min-width: 0;
@@ -1731,7 +1707,6 @@
                     <a
                         href="BetterC2"
                         class="needs-upgrade"
-                        data-estimate="2026-12-15T18:00:00"
                     >
                         t2a15 // 31B - Construct 2 by Innes (Not working fully, not yet ready)
                     </a>
@@ -3418,63 +3393,11 @@
 document.addEventListener('DOMContentLoaded', function () {
     const notice = document.getElementById('upgradeNotice');
     const closeButton = document.getElementById('closeUpgradeNotice');
-    const estimateDisplay = document.getElementById('upgradeEstimate');
     const noticeAudio = new Audio('a90-safe.mp3');
     let lastFocusedElement = null;
-    let estimateInterval = null;
 
-    function showEstimate(value) {
-        if (estimateInterval) {
-            clearInterval(estimateInterval);
-            estimateInterval = null;
-        }
-
-        estimateDisplay.classList.remove('isVisible');
-        estimateDisplay.textContent = '';
-
-        if (!value) return;
-
-        const targetTime = new Date(value).getTime();
-        if (!Number.isFinite(targetTime)) {
-            console.warn('Invalid data-estimate value:', value);
-            return;
-        }
-
-        function updateCountdown() {
-            const remaining = targetTime - Date.now();
-
-            if (remaining <= 0) {
-                estimateDisplay.textContent = 'READY';
-                estimateDisplay.classList.add('isVisible');
-                clearInterval(estimateInterval);
-                estimateInterval = null;
-                return;
-            }
-
-            const totalSeconds = Math.floor(remaining / 1000);
-            const days = Math.floor(totalSeconds / 86400);
-            const hours = Math.floor((totalSeconds % 86400) / 3600);
-            const minutes = Math.floor((totalSeconds % 3600) / 60);
-            const seconds = totalSeconds % 60;
-
-            estimateDisplay.textContent =
-                'ETA: ' + days + 'd ' +
-                String(hours).padStart(2, '0') + 'h ' +
-                String(minutes).padStart(2, '0') + 'm ' +
-                String(seconds).padStart(2, '0') + 's';
-
-            estimateDisplay.classList.add('isVisible');
-        }
-
-        updateCountdown();
-        if (targetTime > Date.now()) {
-            estimateInterval = setInterval(updateCountdown, 1000);
-        }
-    }
-
-    function openUpgradeNotice(estimate) {
+    function openUpgradeNotice() {
         lastFocusedElement = document.activeElement;
-        showEstimate(estimate);
         notice.classList.add('isOpen');
         closeButton.focus();
 
@@ -3490,17 +3413,13 @@ document.addEventListener('DOMContentLoaded', function () {
         notice.classList.remove('isOpen');
         noticeAudio.pause();
         noticeAudio.currentTime = 0;
-        if (estimateInterval) {
-            clearInterval(estimateInterval);
-            estimateInterval = null;
-        }
         if (lastFocusedElement) lastFocusedElement.focus();
     }
 
     document.querySelectorAll('a.needs-upgrade:not([href="t1a07-decision-Innes.html"])').forEach(function (link) {
         link.addEventListener('click', function (event) {
             event.preventDefault();
-            openUpgradeNotice(link.dataset.estimate);
+            openUpgradeNotice();
         });
     });
 
@@ -3523,7 +3442,6 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="upgradeDialog">
         <div class="upgradeImageWrap">
             <img src="SpecialRansom.png" alt="Upgrade notice">
-            <div id="upgradeEstimate" aria-live="off"></div>
             <button type="button" class="noticeUnderstand" id="closeUpgradeNotice" aria-label="I understand"></button>
         </div>
     </div>
