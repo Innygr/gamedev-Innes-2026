@@ -9,13 +9,18 @@
     .anim-wrap { max-width: 1000px; margin: 0 auto; }
     .anim-card { padding: 1.2rem; margin: 1rem 0; border: 1px solid #29415d; border-radius: 14px; background: rgba(17,28,46,.88); }
     .anim-actions { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
-    .preview-stage { min-height: 300px; display:grid; place-items:center; padding:1rem; border:1px dashed #45617d; border-radius:12px; background:#091321; overflow:hidden; }
-    #animationPreview { display:none; width:100%; max-height: min(70vh, 650px); object-fit:contain; background:#050a12; }
-    #emptyPreview { color:#a7bad0; text-align:center; max-width:620px; line-height:1.6; }
-    .muted { color:#a7bad0; }
+    .preview-stage { min-height: 260px; display:grid; place-items:center; padding:1rem; border:1px dashed #45617d; border-radius:12px; background:#091321; overflow:hidden; }
+    .media-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; }
+    .media-card { min-width:0; padding:1rem; border:1px solid #29415d; border-radius:12px; background:rgba(9,19,33,.65); }
+    .media-card h4 { margin:.1rem 0 .8rem; }
+    .media-preview { display:none; max-width:100%; max-height: min(60vh,520px); object-fit:contain; background:#050a12; }
+    .media-empty { color:#a7bad0; text-align:center; max-width:340px; line-height:1.6; }
+    .media-meta { min-height:1.4em; color:#a7bad0; font-size:.9rem; overflow-wrap:anywhere; }
+    .media-tools { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; align-items:center; }
     .file-label { display:inline-block; padding:.65rem 1rem; border:1px solid #53f4ff; border-radius:9px; color:#06111c; background:#53f4ff; font-weight:700; cursor:pointer; }
     .file-label input { position:absolute; width:1px; height:1px; opacity:0; }
-    #animationInfo { min-height:1.5em; color:#a7bad0; }
+    .add-media-row { display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; margin-top:1rem; }
+    .muted { color:#a7bad0; }
     .sequence { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.8rem; padding:0; list-style:none; counter-reset:scene; }
     .sequence li { counter-increment:scene; padding:1rem; border:1px solid #29415d; border-radius:10px; background:rgba(9,19,33,.65); }
     .sequence li::before { content:counter(scene, decimal-leading-zero); display:block; margin-bottom:.45rem; color:#53f4ff; font-weight:900; letter-spacing:.08em; }
@@ -35,19 +40,53 @@
     <p>A 3D fight scene made in <strong>Blender</strong>. The goal is to make the action readable and impactful through posing, timing, camera movement, and effects.</p>
 
     <section class="anim-card" aria-labelledby="preview-heading">
-      <h3 id="preview-heading">Animation Preview</h3>
-      <p class="muted">Choose an exported MP4 or WebM video to preview it here. The selected file stays in this browser and is not uploaded to the website.</p>
-      <div class="anim-actions">
-        <label class="file-label" for="animationFile">Choose animation video
-          <input id="animationFile" type="file" accept="video/mp4,video/webm">
-        </label>
-        <button class="secondary" id="clearAnimation" type="button">Clear preview</button>
+      <h3 id="preview-heading">Animation Workspace</h3>
+      <p class="muted">Separate spaces for the Blender viewport camera and each animation version. Add an image or video to any area; previews are local to this browser and are not uploaded to the website.</p>
+      <div class="media-grid" id="mediaGrid">
+        <article class="media-card" data-media-card>
+          <h4>Viewport Camera</h4>
+          <div class="preview-stage">
+            <p class="media-empty">Viewport camera preview or screenshot goes here.</p>
+            <img class="media-preview" alt="Viewport Camera preview">
+            <video class="media-preview" controls playsinline></video>
+          </div>
+          <div class="media-tools">
+            <label class="file-label">Add image/video<input type="file" accept="image/*,video/mp4,video/webm" data-media-input></label>
+            <button class="secondary" type="button" data-media-clear>Clear</button>
+          </div>
+          <p class="media-meta" role="status">No media selected.</p>
+        </article>
+        <article class="media-card" data-media-card>
+          <h4>V1</h4>
+          <div class="preview-stage">
+            <p class="media-empty">First animation version preview.</p>
+            <img class="media-preview" alt="V1 preview">
+            <video class="media-preview" controls playsinline></video>
+          </div>
+          <div class="media-tools">
+            <label class="file-label">Add image/video<input type="file" accept="image/*,video/mp4,video/webm" data-media-input></label>
+            <button class="secondary" type="button" data-media-clear>Clear</button>
+          </div>
+          <p class="media-meta" role="status">No media selected.</p>
+        </article>
+        <article class="media-card" data-media-card>
+          <h4>V2</h4>
+          <div class="preview-stage">
+            <p class="media-empty">Second animation version preview.</p>
+            <img class="media-preview" alt="V2 preview">
+            <video class="media-preview" controls playsinline></video>
+          </div>
+          <div class="media-tools">
+            <label class="file-label">Add image/video<input type="file" accept="image/*,video/mp4,video/webm" data-media-input></label>
+            <button class="secondary" type="button" data-media-clear>Clear</button>
+          </div>
+          <p class="media-meta" role="status">No media selected.</p>
+        </article>
       </div>
-      <div class="preview-stage" style="margin-top:1rem">
-        <video id="animationPreview" controls playsinline></video>
-        <p id="emptyPreview">The finished Blender animation will appear here.<br>Export your scene as an MP4 or WebM, then select it above to preview.</p>
+      <div class="add-media-row">
+        <button type="button" id="addMediaArea">+ Add another area</button>
+        <span class="muted" id="mediaAreaCount" aria-live="polite">3 areas</span>
       </div>
-      <p id="animationInfo" role="status" aria-live="polite">No animation selected yet.</p>
     </section>
 
     <section class="anim-card" aria-labelledby="sequence-heading">
@@ -101,47 +140,117 @@
   </main>
 
   <script>
-    const animationFile = document.getElementById("animationFile");
-    const animationPreview = document.getElementById("animationPreview");
-    const emptyPreview = document.getElementById("emptyPreview");
-    const animationInfo = document.getElementById("animationInfo");
-    let currentAnimationUrl = null;
+    const mediaGrid = document.getElementById("mediaGrid");
+    const mediaAreaCount = document.getElementById("mediaAreaCount");
+    let nextVersionNumber = 3;
 
-    animationFile.addEventListener("change", () => {
-      const file = animationFile.files && animationFile.files[0];
-      if (!file) return;
-      if (!["video/mp4", "video/webm"].includes(file.type)) {
-        animationInfo.textContent = "Please choose an MP4 or WebM video.";
-        animationFile.value = "";
-        return;
-      }
-      if (currentAnimationUrl) URL.revokeObjectURL(currentAnimationUrl);
-      currentAnimationUrl = URL.createObjectURL(file);
-      animationPreview.src = currentAnimationUrl;
-      animationPreview.style.display = "block";
-      emptyPreview.style.display = "none";
-      animationPreview.load();
-      animationPreview.onloadedmetadata = () => {
-        const duration = Number.isFinite(animationPreview.duration)
-          ? " — " + animationPreview.duration.toFixed(2) + " seconds"
-          : "";
-        animationInfo.textContent = file.name + duration;
-      };
-      animationPreview.onerror = () => {
-        animationInfo.textContent = "The video could not be previewed by this browser.";
-      };
-    });
+    function setupMediaCard(card) {
+      const input = card.querySelector("[data-media-input]");
+      const clearButton = card.querySelector("[data-media-clear]");
+      const image = card.querySelector("img.media-preview");
+      const video = card.querySelector("video.media-preview");
+      const empty = card.querySelector(".media-empty");
+      const meta = card.querySelector(".media-meta");
+      let objectUrl = null;
 
-    document.getElementById("clearAnimation").addEventListener("click", () => {
-      animationPreview.pause();
-      animationPreview.removeAttribute("src");
-      animationPreview.load();
-      animationPreview.style.display = "none";
-      emptyPreview.style.display = "block";
-      if (currentAnimationUrl) URL.revokeObjectURL(currentAnimationUrl);
-      currentAnimationUrl = null;
-      animationFile.value = "";
-      animationInfo.textContent = "No animation selected yet.";
+      input.addEventListener("change", () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/") && !["video/mp4", "video/webm"].includes(file.type)) {
+          meta.textContent = "Choose an image, MP4, or WebM file.";
+          input.value = "";
+          return;
+        }
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(file);
+        image.removeAttribute("src");
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        image.style.display = "none";
+        video.style.display = "none";
+
+        if (file.type.startsWith("image/")) {
+          image.src = objectUrl;
+          image.style.display = "block";
+          image.onload = () => {
+            meta.textContent = file.name + " — " + image.naturalWidth + " × " + image.naturalHeight + " pixels";
+          };
+          image.onerror = () => { meta.textContent = "This image could not be previewed."; };
+        } else {
+          video.src = objectUrl;
+          video.style.display = "block";
+          video.load();
+          video.onloadedmetadata = () => {
+            const duration = Number.isFinite(video.duration) ? " — " + video.duration.toFixed(2) + " seconds" : "";
+            meta.textContent = file.name + duration;
+          };
+          video.onerror = () => { meta.textContent = "This video could not be previewed."; };
+        }
+        empty.style.display = "none";
+      });
+
+      clearButton.addEventListener("click", () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+        image.removeAttribute("src");
+        image.style.display = "none";
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        video.style.display = "none";
+        empty.style.display = "block";
+        input.value = "";
+        meta.textContent = "No media selected.";
+      });
+    }
+
+    mediaGrid.querySelectorAll("[data-media-card]").forEach(setupMediaCard);
+
+    document.getElementById("addMediaArea").addEventListener("click", () => {
+      const versionName = "V" + nextVersionNumber++;
+      const card = document.createElement("article");
+      card.className = "media-card";
+      card.setAttribute("data-media-card", "");
+      const heading = document.createElement("h4");
+      heading.textContent = versionName;
+      const stage = document.createElement("div");
+      stage.className = "preview-stage";
+      const empty = document.createElement("p");
+      empty.className = "media-empty";
+      empty.textContent = versionName + " preview.";
+      const image = document.createElement("img");
+      image.className = "media-preview";
+      image.alt = versionName + " preview";
+      const video = document.createElement("video");
+      video.className = "media-preview";
+      video.controls = true;
+      video.playsInline = true;
+      stage.append(empty, image, video);
+      const tools = document.createElement("div");
+      tools.className = "media-tools";
+      const label = document.createElement("label");
+      label.className = "file-label";
+      label.append("Add image/video");
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*,video/mp4,video/webm";
+      input.setAttribute("data-media-input", "");
+      label.append(input);
+      const clear = document.createElement("button");
+      clear.className = "secondary";
+      clear.type = "button";
+      clear.textContent = "Clear";
+      clear.setAttribute("data-media-clear", "");
+      tools.append(label, clear);
+      const meta = document.createElement("p");
+      meta.className = "media-meta";
+      meta.setAttribute("role", "status");
+      meta.textContent = "No media selected.";
+      card.append(heading, stage, tools, meta);
+      mediaGrid.append(card);
+      setupMediaCard(card);
+      mediaAreaCount.textContent = mediaGrid.children.length + " areas";
     });
 
     (() => {
