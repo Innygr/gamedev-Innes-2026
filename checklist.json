@@ -1,16 +1,5 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T16:42:32.645Z",
-  "items": [
-    {
-      "id": "57fbceab-e24e-462c-817b-dd8350091901",
-      "text": "t1a07 (fixed links)",
-      "completed": false
-    },
-    {
-      "id": "031ceab2-c341-4ad3-b501-191527eb7dd6",
-      "text": "t1a08 (added to the list)",
-      "completed": false
-    }
-  ]
+  "updatedAt": "2026-12-09T16:42:34.446Z",
+  "items": []
 }
