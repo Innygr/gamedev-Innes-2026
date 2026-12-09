@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>t2x14 // Blender Animation by Innes</title>
+  <link rel="stylesheet" href="t2-theme.css">
+  <style>
+    .anim-wrap { max-width: 1000px; margin: 0 auto; }
+    .anim-card { padding: 1.2rem; margin: 1rem 0; border: 1px solid #29415d; border-radius: 14px; background: rgba(17,28,46,.88); }
+    .anim-actions { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+    .preview-stage { min-height: 300px; display:grid; place-items:center; padding:1rem; border:1px dashed #45617d; border-radius:12px; background:#091321; overflow:hidden; }
+    #animationPreview { display:none; width:100%; max-height: min(70vh, 650px); object-fit:contain; background:#050a12; }
+    #emptyPreview { color:#a7bad0; text-align:center; max-width:620px; line-height:1.6; }
+    .muted { color:#a7bad0; }
+    .file-label { display:inline-block; padding:.65rem 1rem; border:1px solid #53f4ff; border-radius:9px; color:#06111c; background:#53f4ff; font-weight:700; cursor:pointer; }
+    .file-label input { position:absolute; width:1px; height:1px; opacity:0; }
+    #animationInfo { min-height:1.5em; color:#a7bad0; }
+    .sequence { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.8rem; padding:0; list-style:none; counter-reset:scene; }
+    .sequence li { counter-increment:scene; padding:1rem; border:1px solid #29415d; border-radius:10px; background:rgba(9,19,33,.65); }
+    .sequence li::before { content:counter(scene, decimal-leading-zero); display:block; margin-bottom:.45rem; color:#53f4ff; font-weight:900; letter-spacing:.08em; }
+    .sequence strong { display:block; margin-bottom:.3rem; }
+    .sequence span { color:#a7bad0; font-size:.94rem; }
+    .tech-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.8rem; }
+    .tech-item { padding:.9rem; border-left:3px solid #53f4ff; background:rgba(9,19,33,.65); }
+    .tech-item strong { display:block; margin-bottom:.25rem; }
+  </style>
+</head>
+<body class="t2-page">
+  <main class="anim-wrap">
+    <p class="t2-css-source"><a href="t2-theme.css" target="_blank" rel="noopener">View T2 CSS source code</a></p>
+    <p class="t2-html-source"><a href="https://github.com/Innygr/gamedev-Innes-2026/blob/main/t2x14-BlenderAnim-Innes.html" target="_blank" rel="noopener noreferrer">View This Page's HTML Source</a></p>
+
+    <h2>t2x14 // Blender Animation by Innes</h2>
+    <p>A 3D fight scene made in <strong>Blender</strong>. The goal is to make the action readable and impactful through posing, timing, camera movement, and effects.</p>
+
+    <section class="anim-card" aria-labelledby="preview-heading">
+      <h3 id="preview-heading">Animation Preview</h3>
+      <p class="muted">Choose an exported MP4 or WebM video to preview it here. The selected file stays in this browser and is not uploaded to the website.</p>
+      <div class="anim-actions">
+        <label class="file-label" for="animationFile">Choose animation video
+          <input id="animationFile" type="file" accept="video/mp4,video/webm">
+        </label>
+        <button class="secondary" id="clearAnimation" type="button">Clear preview</button>
+      </div>
+      <div class="preview-stage" style="margin-top:1rem">
+        <video id="animationPreview" controls playsinline></video>
+        <p id="emptyPreview">The finished Blender animation will appear here.<br>Export your scene as an MP4 or WebM, then select it above to preview.</p>
+      </div>
+      <p id="animationInfo" role="status" aria-live="polite">No animation selected yet.</p>
+    </section>
+
+    <section class="anim-card" aria-labelledby="sequence-heading">
+      <h3 id="sequence-heading">Fight Scene — Planned Sequence</h3>
+      <ol class="sequence">
+        <li><strong>Establishing shot</strong><span>Introduce the setting, characters, and camera angle.</span></li>
+        <li><strong>First attack</strong><span>One character commits to an attack with a clear anticipation pose.</span></li>
+        <li><strong>Dodge</strong><span>The opponent avoids the attack, using movement and timing to sell the action.</span></li>
+        <li><strong>Counterattack</strong><span>A fast response, potentially using a smear frame to emphasize speed.</span></li>
+        <li><strong>Impact</strong><span>Sell the hit with a strong pose, camera shake, and visual effects.</span></li>
+        <li><strong>Recovery and final pose</strong><span>Let the action settle before ending on a dramatic composition.</span></li>
+      </ol>
+      <p class="muted">This is the current storyboard direction; the final animation can change as the scene develops.</p>
+    </section>
+
+    <section class="anim-card" aria-labelledby="focus-heading">
+      <h3 id="focus-heading">Animation Focus</h3>
+      <div class="tech-grid">
+        <div class="tech-item"><strong>Posing</strong><span class="muted">Readable silhouettes and clear anticipation.</span></div>
+        <div class="tech-item"><strong>Timing</strong><span class="muted">Contrasting fast action with deliberate pauses.</span></div>
+        <div class="tech-item"><strong>Camera work</strong><span class="muted">Framing and movement that support the action.</span></div>
+        <div class="tech-item"><strong>Impact</strong><span class="muted">Effects and motion that make key moments feel powerful.</span></div>
+      </div>
+    </section>
+
+    <section class="anim-card">
+      <h3>Production Notes</h3>
+      <p class="muted">The final render and any supporting production details can be added here as the animation comes together.</p>
+      <p><strong>Software:</strong> Blender</p>
+      <p><strong>Project type:</strong> 3D character animation / fight scene</p>
+    </section>
+
+    <section id="assignment-feedback" aria-labelledby="feedback-heading" class="anim-card">
+      <h3 id="feedback-heading">Assignment Feedback</h3>
+      <p>Found an issue, have a suggestion, or want to share feedback about this assignment? Send it here.</p>
+      <form id="assignmentFeedbackForm">
+        <label for="feedbackRating">Feedback type</label><br>
+        <select id="feedbackRating" name="rating">
+          <option value="Suggestion">Suggestion</option>
+          <option value="Issue">Report an issue</option>
+          <option value="Question">Question</option>
+          <option value="Other">Other feedback</option>
+        </select><br><br>
+        <label for="feedbackMessage">Your feedback</label><br>
+        <textarea id="feedbackMessage" name="message" required maxlength="2000" rows="5" style="width:100%" placeholder="Write your feedback here…"></textarea><br>
+        <button type="submit">Send Feedback</button>
+        <p id="feedbackStatus" role="status" aria-live="polite"></p>
+      </form>
+      <small class="muted">Please don't include passwords or other sensitive personal information.</small>
+    </section>
+  </main>
+
+  <script>
+    const animationFile = document.getElementById("animationFile");
+    const animationPreview = document.getElementById("animationPreview");
+    const emptyPreview = document.getElementById("emptyPreview");
+    const animationInfo = document.getElementById("animationInfo");
+    let currentAnimationUrl = null;
+
+    animationFile.addEventListener("change", () => {
+      const file = animationFile.files && animationFile.files[0];
+      if (!file) return;
+      if (!["video/mp4", "video/webm"].includes(file.type)) {
+        animationInfo.textContent = "Please choose an MP4 or WebM video.";
+        animationFile.value = "";
+        return;
+      }
+      if (currentAnimationUrl) URL.revokeObjectURL(currentAnimationUrl);
+      currentAnimationUrl = URL.createObjectURL(file);
+      animationPreview.src = currentAnimationUrl;
+      animationPreview.style.display = "block";
+      emptyPreview.style.display = "none";
+      animationPreview.load();
+      animationPreview.onloadedmetadata = () => {
+        const duration = Number.isFinite(animationPreview.duration)
+          ? " — " + animationPreview.duration.toFixed(2) + " seconds"
+          : "";
+        animationInfo.textContent = file.name + duration;
+      };
+      animationPreview.onerror = () => {
+        animationInfo.textContent = "The video could not be previewed by this browser.";
+      };
+    });
+
+    document.getElementById("clearAnimation").addEventListener("click", () => {
+      animationPreview.pause();
+      animationPreview.removeAttribute("src");
+      animationPreview.load();
+      animationPreview.style.display = "none";
+      emptyPreview.style.display = "block";
+      if (currentAnimationUrl) URL.revokeObjectURL(currentAnimationUrl);
+      currentAnimationUrl = null;
+      animationFile.value = "";
+      animationInfo.textContent = "No animation selected yet.";
+    });
+
+    (() => {
+      const form = document.getElementById("assignmentFeedbackForm");
+      const status = document.getElementById("feedbackStatus");
+      const button = form.querySelector('button[type="submit"]');
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const message = document.getElementById("feedbackMessage").value.trim();
+        if (!message) return;
+        button.disabled = true;
+        status.textContent = "Sending feedback…";
+        try {
+          const response = await fetch("https://gamedev-class-checklist.innygrant.workers.dev/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              page: location.pathname.split("/").pop(),
+              rating: document.getElementById("feedbackRating").value,
+              message
+            })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Feedback could not be sent.");
+          form.reset();
+          status.textContent = "Feedback sent successfully. Thank you!";
+        } catch (error) {
+          status.textContent = error.message || "Could not send feedback. Please try again later.";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
