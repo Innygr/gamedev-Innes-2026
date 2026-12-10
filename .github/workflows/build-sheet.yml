@@ -2,7 +2,7 @@ name: Convert ODS to HTML
 on:
   push:
     paths:
-      - 'sheet.ods'
+      - 'Journal.ods'
 jobs:
   convert:
     runs-on: ubuntu-latest
