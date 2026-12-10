@@ -1,0 +1,20 @@
+name: Convert ODS to HTML
+on:
+  push:
+    paths:
+      - 'sheet.ods'
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libreoffice-calc
+      - run: libreoffice --headless --convert-to html sheet.ods
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add sheet.html
+          git commit -m "Update sheet" || exit 0
+          git push
